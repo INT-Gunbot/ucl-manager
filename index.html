@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>欧冠教头 v0.2 | Championship Manager</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background:#0e1013; color:#e8e6e3;
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height:100vh; display:flex; align-items:flex-start; justify-content:center;
+    user-select:none; -webkit-user-select:none; padding:16px 12px;
+  }
+  .wrap { width:min(500px, 100vw - 24px); }
+  h1 { font-size:26px; font-weight:800; letter-spacing:1px; }
+  h1 span { color:#f2b134; }
+  .sub { font-size:12px; color:#8b8f9a; margin-top:4px; line-height:1.5; }
+  .screen { display:none; margin-top:18px; }
+  .screen.show { display:block; }
+  button { font-family:inherit; cursor:pointer; }
+  button:active { transform:scale(.97); }
+
+  /* 输入教练姓名 */
+  .name-box {
+    margin-top:26px; background:#1a1d24; border:1px solid #2e323d; border-radius:16px;
+    padding:26px 20px 22px; text-align:center;
+  }
+  .name-ico { font-size:34px; line-height:1; }
+  .name-label { font-size:15px; font-weight:800; color:#e8e6e3; margin-top:12px; }
+  .name-sub { font-size:12px; color:#8b8f9a; margin-top:8px; line-height:1.7; }
+  .coach-input {
+    width:100%; margin-top:18px; background:#0f1216; border:1px solid #2e323d; border-radius:10px;
+    padding:13px 14px; font-size:16px; color:#e8e6e3; text-align:center; font-family:inherit;
+    outline:none; font-weight:700; letter-spacing:1px;
+  }
+  .coach-input::placeholder { font-weight:500; letter-spacing:0; color:#5d626d; }
+  .coach-input:focus { border-color:#f2b134; box-shadow:0 0 0 3px rgba(242,177,52,.14); }
+  .coach-input.bad { animation:shake .32s; border-color:#a32d2d; }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    25% { transform:translateX(-6px); }
+    75% { transform:translateX(6px); }
+  }
+  .name-err { font-size:12px; color:#e06c6c; height:16px; margin-top:8px; }
+
+  /* 选队 */
+  .team-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; max-height:72vh; overflow-y:auto; padding-right:2px; }
+  .team-card {
+    background:#1a1d24; border:1px solid #2e323d; border-radius:12px;
+    padding:12px; text-align:left; color:#e8e6e3;
+    display:flex; gap:10px; align-items:center;
+  }
+  .team-card .tname { font-size:14px; font-weight:700; }
+  .team-card .tstars { font-size:11px; color:#8b8f9a; margin-top:4px; line-height:1.5; }
+  .team-card .trating { font-size:11px; color:#f2b134; margin-top:3px; font-weight:700; }
+  .team-card:hover { border-color:#f2b134; }
+
+  /* 赛程 */
+  .bracket { margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+  .round-row {
+    background:#1a1d24; border:1px solid #2e323d; border-radius:10px;
+    padding:10px 14px; display:flex; justify-content:space-between; align-items:center; font-size:14px;
+  }
+  .round-row .rname { color:#8b8f9a; font-size:12px; }
+  .round-row.done { border-color:#2fae6e; }
+  .round-row.done .rname { color:#2fae6e; }
+  .round-row.next { border-color:#f2b134; }
+  .rrow-left { display:flex; align-items:center; gap:8px; }
+  .bigbtn {
+    width:100%; margin-top:16px; background:#f2b134; color:#14161c; border:none; border-radius:10px;
+    padding:13px; font-size:16px; font-weight:800;
+  }
+
+  /* 比赛 */
+  .scoreboard {
+    background:#1a1d24; border:1px solid #2e323d; border-radius:14px; padding:14px; margin-top:12px;
+  }
+  .sb-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .sb-team { flex:1; text-align:center; min-width:0; }
+  .sb-team .ts { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .sb-mid { text-align:center; flex-shrink:0; }
+  .sb-score { font-size:32px; font-weight:800; letter-spacing:2px; }
+  .sb-clock { font-size:13px; color:#f2b134; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .stat-row { display:flex; gap:10px; margin-top:10px; font-size:12px; color:#8b8f9a; }
+  .stat-row span { flex:1; text-align:center; }
+  .sta-bar { height:6px; background:#2e323d; border-radius:3px; margin-top:10px; overflow:hidden; }
+  .sta-fill { height:100%; background:#f2b134; border-radius:3px; transition:width .3s; }
+  .sta-label { font-size:11px; color:#8b8f9a; margin-top:4px; display:flex; justify-content:space-between; }
+
+  /* 战术板 v1 */
+  .pitch-box { position:relative; margin-top:12px; background:#151a1f; border:1px solid #2e323d; border-radius:14px; padding:8px 10px 10px; }
+  .pitch-head { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#8b8f9a; margin-bottom:6px; }
+  .pitch-head span:first-child { color:#e8e6e3; font-weight:700; letter-spacing:1px; }
+  #pitch { display:block; width:100%; height:150px; border-radius:10px; }
+
+  /* 进球提示 */
+  .goal-toast {
+    position:absolute; left:50%; top:56%; transform:translate(-50%,-50%) scale(.6);
+    font-size:26px; font-weight:900; letter-spacing:2px; color:#fff; opacity:0; pointer-events:none;
+    text-shadow:0 0 20px rgba(242,177,52,.95), 0 2px 8px rgba(0,0,0,.75);
+    white-space:nowrap;
+  }
+  .goal-toast.bad { text-shadow:0 0 20px rgba(224,108,108,.95), 0 2px 8px rgba(0,0,0,.75); }
+  .goal-toast.show { animation:goalPop 1.7s cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes goalPop {
+    0%   { opacity:0; transform:translate(-50%,-50%) scale(.55); }
+    16%  { opacity:1; transform:translate(-50%,-50%) scale(1.22); }
+    30%  { transform:translate(-50%,-50%) scale(1); }
+    72%  { opacity:1; transform:translate(-50%,-50%) scale(1.02); }
+    100% { opacity:0; transform:translate(-50%,-58%) scale(1.06); }
+  }
+  .sb-score.pop { animation:scorePop .6s ease-out; }
+  @keyframes scorePop {
+    0% { transform:scale(1); color:#fff; }
+    35% { transform:scale(1.22); color:#f2b134; }
+    100% { transform:scale(1); color:#fff; }
+  }
+
+
+  .feed {
+    margin-top:12px; background:#1a1d24; border:1px solid #2e323d; border-radius:14px;
+    padding:12px 14px; height:200px; overflow-y:auto; font-size:13px; line-height:1.7;
+  }  .feed .min { color:#f2b134; font-weight:700; margin-right:6px; font-variant-numeric:tabular-nums; }
+  .feed .goal { color:#2fae6e; font-weight:700; }
+  .feed .info { color:#8b8f9a; }
+  .feed .warn { color:#ef9f27; }
+  .match-toolbar { display:flex; gap:8px; margin-top:12px; }
+  .match-toolbar button {
+    flex:1; background:#1a1d24; border:1px solid #2e323d; color:#8b8f9a;
+    border-radius:8px; padding:8px; font-size:12px;
+  }
+  .match-toolbar button.on { color:#f2b134; border-color:#f2b134; }
+
+  /* 决策弹窗 */
+  .modal {
+    position:fixed; inset:0; background:rgba(10,11,14,.88); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .modal.show { display:flex; }
+  .card {
+    background:#1a1d24; border:1px solid #3a3e4a; border-radius:16px;
+    width:min(460px,100%); padding:20px; max-height:88vh; overflow-y:auto;
+  }
+  .card .tag { font-size:11px; color:#f2b134; font-weight:700; letter-spacing:1px; }
+  .card h3 { font-size:17px; margin-top:6px; }
+  .card .ctext { font-size:13px; color:#b9bcc4; line-height:1.7; margin-top:8px; }
+  .choices { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .choices button {
+    text-align:left; background:#242832; border:1px solid #3a3e4a; color:#e8e6e3;
+    border-radius:10px; padding:11px 13px;
+  }
+  .choices button .clabel { font-size:14px; font-weight:700; }
+  .choices button .cdesc { font-size:12px; color:#8b8f9a; margin-top:3px; }
+  .choices button:disabled { opacity:.35; cursor:not-allowed; }
+  .choices button:not(:disabled):hover { border-color:#f2b134; }
+  .tactic-row { display:flex; gap:8px; margin-top:14px; padding-top:12px; border-top:1px dashed #3a3e4a; }
+  .tactic-row button {
+    flex:1; background:#242832; border:1px solid #3a3e4a; color:#8b8f9a;
+    border-radius:8px; padding:8px 4px; font-size:12px;
+  }
+  .tactic-row button.on { color:#f2b134; border-color:#f2b134; }
+  .tactic-hint { font-size:11px; color:#666a75; margin-top:6px; }
+
+  /* 点球 */
+  .so-score { text-align:center; font-size:30px; font-weight:800; margin:10px 0 4px; }
+  .so-round { text-align:center; font-size:12px; color:#8b8f9a; }
+  .so-dots { display:flex; justify-content:center; gap:24px; margin-top:10px; }
+  .so-dot { width:12px; height:12px; border-radius:50%; background:#2e323d; }
+  .so-dot.g { background:#2fae6e; } .so-dot.m { background:#a32d2d; }
+  .so-log { font-size:12px; color:#8b8f9a; margin-top:10px; max-height:110px; overflow-y:auto; line-height:1.8; }
+
+  /* 结算 */
+  .end-title { font-size:24px; font-weight:800; text-align:center; }
+  .end-sub { text-align:center; font-size:13px; color:#8b8f9a; margin-top:6px; line-height:1.7; }
+  .end-stats { margin-top:14px; font-size:13px; line-height:2; color:#b9bcc4; }
+  .end-stats b { color:#e8e6e3; }
+
+  /* 赛后总结 */
+  .end-summary {
+    margin-top:12px; background:#14171d; border:1px solid #2e323d; border-radius:12px;
+    padding:10px 12px; font-size:12.5px; line-height:1.9; color:#b9bcc4;
+    max-height:190px; overflow-y:auto;
+  }
+  .end-summary .sum-head { color:#f2b134; font-weight:800; letter-spacing:1px; font-size:12px; margin-bottom:4px; }
+  .end-summary .sum-row { display:flex; gap:8px; }
+  .end-summary .sum-row .smin { color:#f2b134; font-weight:700; min-width:34px; font-variant-numeric:tabular-nums; flex-shrink:0; }
+  .end-summary .sum-row.goal .stext { color:#3fd18b; }
+  .end-summary .sum-row.warn .stext { color:#ef9f27; }
+  .end-summary .sum-row.dec .stext { color:#9fb6d8; }
+  .end-summary .sum-verdict { margin-top:6px; padding-top:6px; border-top:1px dashed #3a3e4a; color:#e8e6e3; }
+
+  .err-banner {
+    position:fixed; top:8px; left:50%; transform:translateX(-50%); background:#a32d2d; color:#fff;
+    padding:8px 14px; border-radius:8px; font-size:12px; z-index:99; max-width:90vw; display:none;
+  }
+
+  /* 夺冠分享卡 */
+  .share-btn {
+    margin-top:12px; width:100%; background:linear-gradient(135deg,#f2b134,#e08b1c); border:none;
+    color:#1a1206; border-radius:10px; padding:12px; font-size:14px; font-weight:800; letter-spacing:.5px;
+  }
+  .share-btn:hover { filter:brightness(1.06); }
+  #shareModal .card { width:min(560px,100%); }
+  .share-preview {
+    background:#0f1116; border:1px solid #3a3e4a; border-radius:12px; padding:8px;
+    display:flex; justify-content:center; margin-top:12px;
+  }
+  .share-preview img, .share-preview canvas { max-width:100%; max-height:52vh; border-radius:8px; display:block; }
+  .share-tip { font-size:11px; color:#666a75; margin-top:10px; line-height:1.7; text-align:center; }
+  .share-actions { display:flex; gap:8px; margin-top:12px; }
+  .share-actions button { flex:1; border-radius:10px; padding:11px; font-size:13px; font-weight:700; }
+  #shareSave { background:#f2b134; border:none; color:#1a1206; }
+  #shareClose { background:#242832; border:1px solid #3a3e4a; color:#b9bcc4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>欧冠教头 <span>CHAMPIONS GM</span></h1>
+  <div class="sub">32 支豪门 · 从 16 强到决赛 · 每 9 分钟一个决策点。你的每个选择，都在实时改写比赛的走向。</div>
+
+  <!-- 输入教练姓名 -->
+  <div class="screen show" id="scr-name">
+    <div class="name-box">
+      <div class="name-ico">🖋️</div>
+      <div class="name-label">先签下你的教练合同</div>
+      <div class="name-sub">输入你的姓名，它会出现在夺冠纪念卡上</div>
+      <input id="coachInput" class="coach-input" type="text" maxlength="12" placeholder="输入你的姓名" autocomplete="off" spellcheck="false">
+      <div class="name-err" id="coachErr"></div>
+      <button class="bigbtn" id="coachBtn">开始执教</button>
+    </div>
+  </div>
+
+  <!-- 选队 -->
+  <div class="screen" id="scr-select">
+    <div class="sub" style="margin-top:14px;color:#e8e6e3;font-size:14px;font-weight:700;" id="pickHint">选择你的球队（2025-26 赛季）</div>
+    <div class="team-grid" id="teamGrid"></div>
+  </div>
+
+  <!-- 赛程 -->
+  <div class="screen" id="scr-bracket">
+    <div class="sub" style="color:#e8e6e3;font-size:14px;font-weight:700;" id="bracketHint">晋级之路</div>
+    <div class="bracket" id="bracketList"></div>
+    <button class="bigbtn" id="playBtn">进入比赛</button>
+  </div>
+
+  <!-- 比赛 -->
+  <div class="screen" id="scr-match">
+    <div class="scoreboard">
+      <div class="sb-row">
+        <div class="sb-team"><div id="pCrest"></div><div class="ts" id="pName"></div></div>
+        <div class="sb-mid"><div class="sb-score" id="score">0 : 0</div><div class="sb-clock" id="clock">00'</div></div>
+        <div class="sb-team"><div id="oCrest"></div><div class="ts" id="oName"></div></div>
+      </div>
+      <div class="stat-row"><span id="stPoss">控球 50%</span><span id="stShots">射门 0 - 0</span><span id="stRound"></span></div>
+      <div class="sta-label"><span>球队体能</span><span id="staPct">100%</span></div>
+      <div class="sta-bar"><div class="sta-fill" id="staFill" style="width:100%"></div></div>
+    </div>
+    <div class="pitch-box">
+      <div class="pitch-head"><span>战术板</span><span id="pitchInfo">4-3-3 · 均衡</span></div>
+      <canvas id="pitch"></canvas>
+      <div class="goal-toast" id="goalToast">⚽ GOAL！</div>
+    </div>
+    <div class="feed" id="feed"></div>
+    <div class="match-toolbar">
+      <button id="pauseBtn">暂停</button>
+      <button id="speedBtn">速度 ×1</button>
+      <button id="tacticQuick">战术：均衡</button>
+    </div>
+  </div>
+</div>
+
+<!-- 决策弹窗 -->
+<div class="modal" id="decisionModal">
+  <div class="card">
+    <div class="tag" id="dTag">第 9 分钟 · 教练决策</div>
+    <h3 id="dTitle"></h3>
+    <div class="ctext" id="dText"></div>
+    <div class="choices" id="dChoices"></div>
+    <div class="tactic-row" id="tacticRow">
+      <button data-t="def">防守反击</button>
+      <button data-t="bal" class="on">均衡</button>
+      <button data-t="att">全力进攻</button>
+    </div>
+    <div class="tactic-hint" id="tacticHint"></div>
+  </div>
+</div>
+
+<!-- 点球大战 -->
+<div class="modal" id="soModal">
+  <div class="card">
+    <div class="tag">90 分钟战平 · 点球大战</div>
+    <div class="so-score" id="soScore">0 : 0</div>
+    <div class="so-round" id="soRound">第 1 轮 · 你方主罚</div>
+    <div class="so-dots" id="soDots"></div>
+    <div class="choices" id="soChoices"></div>
+    <div class="so-log" id="soLog"></div>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div class="modal" id="endModal">
+  <div class="card">
+    <div class="end-title" id="endTitle"></div>
+    <div class="end-sub" id="endSub"></div>
+    <div class="end-stats" id="endStats"></div>
+    <div class="end-summary" id="endSummary"></div>
+    <button class="share-btn" id="shareBtn" style="display:none">📸 生成我的欧冠之路</button>
+    <button class="bigbtn" id="endBtn">继续</button>
+  </div>
+</div>
+
+<!-- 夺冠分享卡 -->
+<div class="modal" id="shareModal">
+  <div class="card">
+    <div class="tag" style="font-size:11px;color:#f2b134;font-weight:700;letter-spacing:1px;">夺冠纪念卡</div>
+    <h3 style="font-size:17px;margin-top:6px;">你的欧冠之路</h3>
+    <div class="share-preview" id="sharePreview"></div>
+    <div class="share-actions">
+      <button id="shareSave">⬇ 保存图片</button>
+      <button id="shareClose">关闭</button>
+    </div>
+    <div class="share-tip">手机端如未自动下载，可长按图片保存</div>
+  </div>
+</div>
+
+<div class="err-banner" id="errBanner"></div>
+
+<script>
+(function () {
+  'use strict';
+  function showError(msg) {
+    const b = document.getElementById('errBanner');
+    b.style.display = 'block';
+    b.textContent = '错误：' + msg;
+  }
+  window.addEventListener('error', function (ev) { showError(ev.message || '未知'); });
+
+  const $ = function (s) { return document.querySelector(s); };
+  const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+
+  // ---------- 32 支球队（2025-26 赛季） ----------
+  const TEAMS = [
+    { name:'皇家马德里',     code:'RMA', c1:'#F0C5A0', c2:'#1E3A6E', att:91, def:86, stars:['姆巴佩','维尼修斯','贝林厄姆','罗德里戈','库尔图瓦'] },
+    { name:'巴塞罗那',       code:'BAR', c1:'#A50044', c2:'#004D98', att:90, def:83, stars:['亚马尔','拉菲尼亚','佩德里','库巴西','孔德'] },
+    { name:'曼城',           code:'MCI', c1:'#6CABDD', c2:'#1C2C5B', att:90, def:87, stars:['哈兰德','福登','罗德里','多库','格瓦迪奥尔'] },
+    { name:'利物浦',         code:'LIV', c1:'#C8102E', c2:'#00B2A9', att:89, def:86, stars:['萨拉赫','维尔茨','伊萨克','范迪克','阿利松'] },
+    { name:'巴黎圣日耳曼',   code:'PSG', c1:'#004170', c2:'#DA291C', att:89, def:85, stars:['登贝莱','克瓦拉茨赫利亚','杜埃','维蒂尼亚','阿什拉夫'] },
+    { name:'拜仁慕尼黑',     code:'BAY', c1:'#DC052D', c2:'#0066B2', att:88, def:85, stars:['凯恩','奥利塞','穆西亚拉','基米希','诺伊尔'] },
+    { name:'阿森纳',         code:'ARS', c1:'#EF0107', c2:'#023474', att:87, def:88, stars:['萨卡','厄德高','赖斯','哲凯赖什','廷贝尔'] },
+    { name:'国际米兰',       code:'INT', c1:'#0068A8', c2:'#14141E', att:85, def:89, stars:['劳塔罗','图拉姆','巴雷拉','巴斯托尼','泽默'] },
+    { name:'切尔西',         code:'CHE', c1:'#034694', c2:'#DBA111', att:85, def:85, stars:['帕尔默','恩佐','若昂·佩德罗','科尔维尔','内托'] },
+    { name:'尤文图斯',       code:'JUV', c1:'#2B2B2B', c2:'#F5F5F5', att:84, def:85, stars:['伊尔迪兹','弗拉霍维奇','库普梅纳斯','布雷默','迪格雷戈里奥'] },
+    { name:'马德里竞技',     code:'ATM', c1:'#CB3524', c2:'#1A2B4C', att:85, def:86, stars:['阿尔瓦雷斯','格列兹曼','巴里奥斯','勒诺尔芒','奥布拉克'] },
+    { name:'那不勒斯',       code:'NAP', c1:'#12A0D7', c2:'#0B5075', att:84, def:85, stars:['卢卡库','德布劳内','麦克托米奈','波利塔诺','梅雷特'] },
+    { name:'勒沃库森',       code:'B04', c1:'#E32221', c2:'#1A1A1A', att:83, def:82, stars:['希克','亚历克斯·加西亚','帕拉西奥斯','塔普索巴','赫拉德茨基'] },
+    { name:'多特蒙德',       code:'BVB', c1:'#FDE100', c2:'#14141E', att:83, def:81, stars:['吉拉西','阿德耶米','布兰特','施洛特贝克','科贝尔'] },
+    { name:'AC米兰',         code:'MIL', c1:'#FB090B', c2:'#14141E', att:83, def:83, stars:['莱奥','普利西奇','迈尼昂','托莫里','帕夫洛维奇'] },
+    { name:'曼彻斯特联',     code:'MUN', c1:'#DA291C', c2:'#FBE122', att:82, def:81, stars:['B费','库尼亚','姆贝乌莫','塞斯科','德里赫特'] },
+    { name:'托特纳姆热刺',   code:'TOT', c1:'#132257', c2:'#F5F5F5', att:82, def:81, stars:['西蒙斯','库卢塞夫斯基','罗梅罗','麦迪逊','维卡里奥'] },
+    { name:'纽卡斯尔联',     code:'NEW', c1:'#3A3A3A', c2:'#F5F5F5', att:82, def:84, stars:['吉马良斯','乔林顿','墨菲','巴恩斯','波普'] },
+    { name:'加拉塔萨雷',     code:'GAL', c1:'#FDB912', c2:'#A32638', att:82, def:79, stars:['奥斯梅恩','京多安','扎哈','托雷拉','乌尔坎·恰基尔'] },
+    { name:'阿斯顿维拉',     code:'AVL', c1:'#95BFE5', c2:'#670E36', att:81, def:82, stars:['沃特金斯','罗杰斯','麦金','卡什','马丁内斯'] },
+    { name:'毕尔巴鄂竞技',   code:'ATH', c1:'#EE2523', c2:'#F5F5F5', att:81, def:83, stars:['尼科·威廉姆斯','桑塞特','伊纳基·威廉姆斯','维维安','乌奈·西蒙'] },
+    { name:'本菲卡',         code:'SLB', c1:'#E00000', c2:'#F5F5F5', att:81, def:80, stars:['帕夫利季斯','阿克图尔克格鲁','奥塔门迪','弗洛伦蒂诺·路易斯','特鲁宾'] },
+    { name:'埃因霍温',       code:'PSV', c1:'#ED1C24', c2:'#F5F5F5', att:81, def:79, stars:['佩里西奇','德容','萨伊瓦里','蒂尔曼','贝尼特斯'] },
+    { name:'里斯本竞技',     code:'SCP', c1:'#008057', c2:'#F5F5F5', att:81, def:80, stars:['尤尔曼德','佩德罗·贡萨尔维斯','特林康','伊纳西奥','里贝罗'] },
+    { name:'波尔图',         code:'POR', c1:'#00428C', c2:'#F5F5F5', att:80, def:81, stars:['加莱诺','罗德里戈·莫拉','佩佩','瓦雷拉','迪奥戈·科斯塔'] },
+    { name:'皇家社会',       code:'RSO', c1:'#0067B1', c2:'#F5F5F5', att:80, def:82, stars:['奥亚萨瓦尔','久保建英','戈罗萨韦尔','祖贝迪亚','雷米罗'] },
+    { name:'费内巴切',       code:'FEN', c1:'#FFED00', c2:'#00295B', att:80, def:78, stars:['恩内斯里','塔迪奇','阿姆拉巴特','什克里尼亚尔','利瓦科维奇'] },
+    { name:'摩纳哥',         code:'MON', c1:'#CE1126', c2:'#F5F5F5', att:79, def:78, stars:['阿克利乌什','比雷斯','扎卡里亚','许贝尔','科恩'] },
+    { name:'阿贾克斯',       code:'AJA', c1:'#D2122E', c2:'#F5F5F5', att:79, def:79, stars:['韦格霍斯特','贝尔温','泰勒','巴斯','帕斯维尔'] },
+    { name:'凯尔特人',       code:'CEL', c1:'#018749', c2:'#F5F5F5', att:78, def:78, stars:['前田大然','若塔','麦格雷戈','卡特·维克斯','舒梅切尔'] },
+    { name:'布鲁日',         code:'CLU', c1:'#0053A0', c2:'#14141E', att:78, def:77, stars:['措利斯','范纳肯','尤特格拉','奥尔多斯','米尼奥莱'] },
+    { name:'萨尔茨堡红牛',   code:'RBS', c1:'#D20515', c2:'#F5F5F5', att:77, def:77, stars:['格卢赫','卡里姆·科纳特','比斯特鲁普','布兰克','布拉斯维奇'] }
+  ];
+  const ROUNDS = ['16 强淘汰赛', '1/4 决赛', '半决赛', '决赛'];
+  const MARKS = [9, 18, 27, 36, 45, 54, 63, 72, 81];
+  const TACTICS = {
+    def: { label:'防守反击', attMod:-6, defMod:8, drain:0.8, hint:'攻 -6 / 防 +8 / 体能消耗降低' },
+    bal: { label:'均衡',     attMod:0,  defMod:0, drain:1.0, hint:'攻防不变，消耗正常' },
+    att: { label:'全力进攻', attMod:8,  defMod:-7, drain:1.3, hint:'攻 +8 / 防 -7 / 体能消耗加快' }
+  };
+  const ADJ = { L:['C','R'], C:['L','R'], R:['L','C'] };
+
+  // ---------- 解说词库 ----------
+  const SHOT_LINES = [
+    '{s} 内切爆射，稍稍偏出远角。',
+    '{s} 的挑射越过门将，也越过了横梁。',
+    '{o} 门将奉献神扑，挡出了 {s} 的必进球！',
+    '{s} 单刀突进，最后一脚被回追后卫封堵。',
+    '战术角球开出，{s} 的头球攻门被没收。',
+    '{s} 远射势大力沉，门将脱手后立刻被解围。',
+    '{s} 与队友撞墙配合后打门，被立柱拒绝！',
+    '快速反击，{s} 的传中被中卫奋力解围。',
+    '{s} 任意球直接攻门，人墙立功了。',
+    '{s} 小角度爆射近门柱，门将把球压在身下。',
+    '{s} 连过两人后起脚，稍微打正了，被没收。',
+    '{o} 防线集体滑铲，把 {s} 的射门挡出底线。'
+  ];
+  const GOAL_LINES = [
+    '{s} 破门！',
+    '{s} 推射远角得手！',
+    '{s} 头槌轰炸，门将毫无反应！',
+    '{s} 禁区外世界波直挂死角！',
+    '{s} 单刀冷静推射！',
+    '{s} 门前抢点垫射入网！',
+    '{s} 补射空门得手！',
+    '{s} 任意球绕过人墙直挂网窝！'
+  ];
+  const MICRO_LINES = [
+    '中场缠斗激烈，球权反复易手。',
+    '两边教练都在场边不断比划战术。',
+    '节奏慢了下来，双方都在寻找空当。',
+    '看台上的助威声浪一浪高过一浪。'
+  ];
+
+  // ---------- 队徽（官方队徽图片） ----------
+  function crestSVG(t, size) {
+    const h = Math.round(size * 1.08);
+    return '<img src="logos/' + t.code + '.png" alt="' + t.name + '" ' +
+      'style="display:inline-block;width:' + size + 'px;height:' + h + 'px;object-fit:contain;vertical-align:middle;flex-shrink:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))">';
+  }
+
+  // ---------- 全局状态 ----------
+  let run = null;
+  let M = null;
+  let timer = null;
+  let so = null;
+
+  // ---------- 决策卡池（16 张） ----------
+  const CARDS = [
+    { cond:s => s.diff < 0, tag:'落后', title:'比分落后，场面被动',
+      text:'队员们跑位开始犹豫，传球也保守了起来。他们都在偷瞄教练席。',
+      choices:[
+        { label:'全军压上！', desc:'进攻 +10 / 防守 -8 / 体能消耗增加', fx:{ att:10, def:-8, drain:0.2 }, log:'你指向对方半场：“给我压上去！”' },
+        { label:'保持耐心', desc:'士气 +6', fx:{ mor:6 }, log:'“按我们的节奏踢，机会会来的。”球员们的眼神重新坚定。' },
+        { label:'换上生力军', desc:'进攻 +7 / 消耗 1 次换人', need:'sub', fx:{ att:7, sub:1 }, log:'生力军登场，前场活力明显提升。' }
+      ]},
+    { cond:s => s.diff > 0, tag:'领先', title:'比分领先，但比赛还没结束',
+      text:'看台上的球迷已经在唱歌了。你注意到对手主帅在战术板前写写画画。',
+      choices:[
+        { label:'收缩防守', desc:'防守 +10 / 进攻 -8', fx:{ def:10, att:-8 }, log:'阵型回收，先守住优势。' },
+        { label:'乘胜追击', desc:'进攻 +5 / 士气 +4 / 体能消耗增加', fx:{ att:5, mor:4, drain:0.15 }, log:'“他们慌了，继续掐住喉咙！”' },
+        { label:'轮换保存体力', desc:'体能 +18 / 进攻 -4 / 消耗 1 次换人', need:'sub', fx:{ sta:18, att:-4, sub:1 }, log:'核心球员被换下休息，看台上响起掌声。' }
+      ]},
+    { cond:s => s.diff === 0, tag:'僵持', title:'比分胶着，机会五五开',
+      text:'场面上互有攻守，但都差最后一脚。教练席上的每一次决定都可能打破平衡。',
+      choices:[
+        { label:'加强中场绞杀', desc:'防守 +5 / 进攻 +2 / 体能消耗增加', fx:{ def:5, att:2, drain:0.15 }, log:'中场逼抢强度提升，比赛进入绞杀战。' },
+        { label:'鼓舞军心', desc:'士气 +8', fx:{ mor:8 }, log:'“我信你们，信到最后一分钟。”' },
+        { label:'示意稳住', desc:'体能 +8', fx:{ sta:8 }, log:'球队放缓节奏，控球倒脚保存体能。' }
+      ]},
+    { cond:s => s.sta < 45, tag:'体能危机', title:'多名球员体能见底',
+      text:'你的中场核心叉着腰喘气，跑动明显慢了半拍。对手正在针对这一点施压。',
+      choices:[
+        { label:'立刻换人', desc:'体能 +25 / 消耗 1 次换人', need:'sub', fx:{ sta:25, sub:1 }, log:'换人完成，中场的跑动回来了。' },
+        { label:'全员回撤省体力', desc:'防守 +4 / 进攻 -6', fx:{ def:4, att:-6 }, log:'阵型收缩，用位置感弥补跑动。' },
+        { label:'咬牙硬扛', desc:'士气 +4 / 进攻 -6 / 防守 -4', fx:{ mor:4, att:-6, def:-4 }, log:'“挺住，别松劲！”' }
+      ]},
+    { cond:s => s.minute >= 54, tag:'对手变阵', title:'对手主帅变招了',
+      text:'对面换上了高中锋，开始起长传冲吊。后卫线开始吃紧。',
+      choices:[
+        { label:'换上高空球专家', desc:'防守 +8 / 消耗 1 次换人', need:'sub', fx:{ def:8, sub:1 }, log:'防空能力补强，长传的威胁小多了。' },
+        { label:'收缩禁区', desc:'防守 +9 / 进攻 -7', fx:{ def:9, att:-7 }, log:'全员退守禁区，先把传中挡出去。' },
+        { label:'以攻代守', desc:'进攻 +9 / 防守 -9 / 士气 +3', fx:{ att:9, def:-9, mor:3 }, log:'“他们压出来，身后全是空当——打他们反击！”' }
+      ]},
+    { cond:s => true, tag:'临场指挥', title:'比赛进入白热化',
+      text:'球权争夺越来越激烈，你需要给球队一个明确信号。',
+      choices:[
+        { label:'要求前场逼抢', desc:'进攻 +5 / 体能消耗增加', fx:{ att:5, drain:0.15 }, log:'前场逼抢开启，对手后场出球开始慌乱。' },
+        { label:'稳守反击', desc:'防守 +5', fx:{ def:5 }, log:'阵型落位更深，等对手露出破绽。' },
+        { label:'走到场边喊话', desc:'士气 +5 / 体能 +3', fx:{ mor:5, sta:3 }, log:'你的吼声穿过助威声浪，球员们点头了。' }
+      ]},
+    { cond:s => true, tag:'看台声音', title:'南看台在唱歌',
+      text:'死忠球迷区的鼓声震耳欲聋，也在给对手施压。气氛值拉满。',
+      choices:[
+        { label:'挥手回应球迷', desc:'士气 +7', fx:{ mor:7 }, log:'你走向南看台挥手，歌声更大了。' },
+        { label:'借势要求猛攻', desc:'进攻 +4 / 体能消耗增加', fx:{ att:4, drain:0.1 }, log:'看台声浪化作前插的动力。' },
+        { label:'示意球员冷静', desc:'防守 +3', fx:{ def:3 }, log:'情绪冷静下来，防守站位更稳了。' }
+      ]},
+    { cond:s => true, tag:'细节博弈', title:'球探报告用上了',
+      text:'你赛前注意到：对手门将开大脚前有习惯性的停顿。',
+      choices:[
+        { label:'安排前锋逼抢门将', desc:'进攻 +5 / 体能消耗增加', fx:{ att:5, drain:0.1 }, log:'前锋按布置上抢，门将出球慌乱。' },
+        { label:'留着当后手', desc:'士气 +2 / 进攻 +2', fx:{ mor:2, att:2 }, log:'你把这张牌收进了口袋。' },
+        { label:'先按兵不动', desc:'体能 +4', fx:{ sta:4 }, log:'球队稳住阵脚，积蓄力量。' }
+      ]},
+    { cond:s => true, tag:'突发', title:'对方核心伤退',
+      text:'对手的进攻核心拉伤倒地，被担架抬了下去。对手替补席一阵骚动。',
+      choices:[
+        { label:'趁病要命', desc:'进攻 +8 / 体能消耗增加', fx:{ att:8, drain:0.15 }, log:'“趁他们阵脚未稳，压上！”' },
+        { label:'稳扎稳打', desc:'防守 +4 / 进攻 +2', fx:{ def:4, att:2 }, log:'你示意球员别上头，按计划踢。' },
+        { label:'不为所动', desc:'体能 +4', fx:{ sta:4 }, log:'球队保持原有节奏，等待对手犯错。' }
+      ]},
+    { cond:s => true, tag:'天气', title:'雨越下越大',
+      text:'场地开始积水，球的运行轨迹变得难以预测。技术型球员开始难受了。',
+      choices:[
+        { label:'起长传冲吊', desc:'进攻 +6 / 防守 -3', fx:{ att:6, def:-3 }, log:'皮球在积水的草皮上蹦跳，双方后卫都头疼。' },
+        { label:'打地面控制', desc:'防守 +5 / 进攻 -2', fx:{ def:5, att:-2 }, log:'你们用短传稳住球权，让球少飞起来。' },
+        { label:'不做调整', desc:'体能 +3', fx:{ sta:3 }, log:'雨战对双方都是考验，你选择相信球员的适应力。' }
+      ]},
+    { cond:s => s.sta < 62, tag:'伤病警报', title:'队长抽筋了',
+      text:'队长倒地按着小腿，队医进场处理。他能站起来，但还能跑多久是个问题。',
+      choices:[
+        { label:'立刻换人', desc:'体能 +22 / 进攻 +2 / 消耗 1 次换人', need:'sub', fx:{ sta:22, att:2, sub:1 }, log:'队长被换下时一瘸一拐，全队为他鼓掌。' },
+        { label:'让他咬牙坚持', desc:'士气 +4 / 进攻 -3 / 体能 -5', fx:{ mor:4, att:-3, sta:-5 }, log:'队长向你要了“再给十分钟”。' },
+        { label:'整体阵型后撤', desc:'防守 +5 / 进攻 -5', fx:{ def:5, att:-5 }, log:'用整体站位帮队长分担防守任务。' }
+      ]},
+    { cond:s => true, tag:'定位球', title:'前场定位球机会变多',
+      text:'对手在禁区前沿犯规频繁，你们的定位球专家跃跃欲试。',
+      choices:[
+        { label:'设置头球强点', desc:'进攻 +4', fx:{ att:4 }, log:'高中锋被顶到最前面，定位球威胁立涨。' },
+        { label:'演练战术角球', desc:'进攻 +3 / 防守 +1', fx:{ att:3, def:1 }, log:'角球战术多样化，对手防不胜防。' },
+        { label:'稳住节奏踢运动战', desc:'体能 +4', fx:{ sta:4 }, log:'你更信任运动战，让球队保持流动。' }
+      ]},
+    { cond:s => s.minute >= 63 && s.subs > 0, tag:'换人窗口', title:'老将主动请缨',
+      text:'替补席上经验最丰富的老将走到你身边：“教练，这个时刻我经历过。”',
+      choices:[
+        { label:'换上老将稳定军心', desc:'士气 +7 / 进攻 +3 / 消耗 1 次换人', need:'sub', fx:{ mor:7, att:3, sub:1 }, log:'老将登场，年轻球员明显镇定了。' },
+        { label:'相信现在场上的人', desc:'士气 +4', fx:{ mor:4 }, log:'“你们自己能行。”替补席上的信任在累积。' },
+        { label:'把名额留给关键时刻', desc:'体能 +3', fx:{ sta:3 }, log:'你捏着最后的换人名额，等待真正的危机。' }
+      ]},
+    { cond:s => true, tag:'心理战', title:'教练席的博弈',
+      text:'对手主帅一直在向第四官员抱怨，试图给你的球队施压。',
+      choices:[
+        { label:'向裁判组施压回去', desc:'士气 +5', fx:{ mor:5 }, log:'你和对方主帅隔空对峙，你的球员看得热血上头。' },
+        { label:'变阵三中卫', desc:'防守 +7 / 进攻 -3', fx:{ def:7, att:-3 }, log:'后防多了一层保护，对手的抱怨更多了。' },
+        { label:'假装处理伤情拖延', desc:'体能 +5 / 士气 -2', fx:{ sta:5, mor:-2 }, log:'比赛节奏被打断，但你的球员拿到了喘息。' }
+      ]},
+    { cond:s => true, tag:'裁判尺度', title:'今天裁判尺度偏松',
+      text:'开场以来裁判几乎不出牌，身体对抗的容许度很高。',
+      choices:[
+        { label:'提高对抗强度', desc:'防守 +4 / 士气 +2', fx:{ def:4, mor:2 }, log:'你们开始用身体说话，对手的传球质量下降了。' },
+        { label:'派人贴防对手核心', desc:'防守 +6 / 体能消耗增加', fx:{ def:6, drain:0.1 }, log:'贴身紧逼让对手核心碰球都困难。' },
+        { label:'叮嘱球员控制动作', desc:'防守 +2 / 体能 +3', fx:{ def:2, sta:3 }, log:'你不想赌一张红牌的风险。' }
+      ]},
+    { cond:s => true, tag:'欧冠之夜', title:'这是欧冠淘汰赛之夜',
+      text:'看台上八万人合唱的队歌响彻球场，角旗区那边有球员在偷偷深呼吸。',
+      choices:[
+        { label:'仪式感喊话', desc:'士气 +6', fx:{ mor:6 }, log:'“记住今晚的歌声——这是我们要赢下的理由。”' },
+        { label:'把奖杯想象拉满', desc:'士气 +4 / 进攻 +2', fx:{ mor:4, att:2 }, log:'你让球员闭上眼睛想象举起奖杯的画面。' },
+        { label:'拉回注意力', desc:'防守 +3', fx:{ def:3 }, log:'“忘掉仪式，出场就把球抢回来。”' }
+      ]}
+  ];
+
+  // ---------- 屏幕切换 ----------
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('show'); });
+    $(id).classList.add('show');
+  }
+
+  // ---------- 教练姓名 ----------
+  let coachName = '';
+
+  function confirmCoach() {
+    const el = $('#coachInput');
+    const v = (el.value || '').replace(/\s+/g, ' ').trim();
+    if (!v) {
+      el.classList.remove('bad');
+      void el.offsetWidth;              // 重启动画
+      el.classList.add('bad');
+      $('#coachErr').textContent = '请输入你的姓名，教练';
+      el.focus();
+      return;
+    }
+    coachName = v.slice(0, 12);
+    $('#coachErr').textContent = '';
+    $('#pickHint').textContent = coachName + '，选一支球队开始你的赛季';
+    showScreen('#scr-select');
+  }
+
+  $('#coachBtn').addEventListener('click', confirmCoach);
+  $('#coachInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); confirmCoach(); }
+  });
+  $('#coachInput').addEventListener('input', function () {
+    this.classList.remove('bad');
+    $('#coachErr').textContent = '';
+  });
+  $('#coachInput').focus();
+
+  // ---------- 选队（32 支，按总评排序展示） ----------
+  (function renderTeams() {
+    const grid = $('#teamGrid');
+    const order = TEAMS.map(function (t, i) { return i; })
+      .sort(function (a, b) { return (TEAMS[b].att + TEAMS[b].def) - (TEAMS[a].att + TEAMS[a].def); });
+    order.forEach(function (i) {
+      const t = TEAMS[i];
+      const btn = document.createElement('button');
+      btn.className = 'team-card';
+      btn.innerHTML = '<div style="flex-shrink:0">' + crestSVG(t, 42) + '</div>' +
+        '<div style="min-width:0"><div class="tname">' + t.name + '</div>' +
+        '<div class="tstars">' + t.stars.slice(0, 3).join(' · ') + '</div>' +
+        '<div class="trating">攻 ' + t.att + ' / 防 ' + t.def + '</div></div>';
+      btn.addEventListener('click', function () { startRun(i); });
+      grid.appendChild(btn);
+    });
+  })();
+
+  function startRun(idx) {
+    const others = TEAMS.map(function (_, i) { return i; }).filter(function (i) { return i !== idx; });
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = others[i]; others[i] = others[j]; others[j] = tmp;
+    }
+    const finalPool = others.slice(3).sort(function (a, b) {
+      return (TEAMS[b].att + TEAMS[b].def) - (TEAMS[a].att + TEAMS[a].def);
+    });
+    run = { teamIdx: idx, opponents: others.slice(0, 3).concat([finalPool[0]]), roundIdx: 0, results: [], coach: coachName };
+    $('#bracketHint').textContent = (coachName || '你') + ' 的晋级之路';
+    renderBracket();
+    showScreen('#scr-bracket');
+  }
+
+  function renderBracket() {
+    const list = $('#bracketList');
+    list.innerHTML = '';
+    ROUNDS.forEach(function (r, i) {
+      const opp = TEAMS[run.opponents[i]];
+      const row = document.createElement('div');
+      row.className = 'round-row' + (i < run.roundIdx ? ' done' : i === run.roundIdx ? ' next' : '');
+      row.innerHTML = '<div class="rrow-left">' + crestSVG(opp, 24) +
+        '<div><div class="rname">' + r + (i < run.roundIdx ? ' · 已晋级' : i === run.roundIdx ? ' · 下一场' : '') + '</div>' +
+        '<div style="margin-top:2px">vs ' + opp.name + '</div></div></div>' +
+        '<div style="font-size:12px;color:#8b8f9a">总评 ' + (opp.att + opp.def) / 2 + '</div>';
+      list.appendChild(row);
+    });
+    $('#playBtn').textContent = run.roundIdx === 3 ? '决胜！挑战 ' + TEAMS[run.opponents[3]].name : '进入 ' + ROUNDS[run.roundIdx];
+  }
+
+  $('#playBtn').addEventListener('click', startMatch);
+
+  // ---------- 比赛初始化 ----------
+  function makeSide(base) {
+    return {
+      name: base.name, color: base.color || base.c1, base: base,
+      att: base.att, def: base.def,
+      mor: 70, sta: 100, subs: 3, tactic: 'bal', drain: 0, score: 0, shots: 0
+    };
+  }
+
+  function startMatch() {
+    const oppIdx = run.opponents[run.roundIdx];
+    M = {
+      minute: 0, round: ROUNDS[run.roundIdx],
+      p: makeSide(TEAMS[run.teamIdx]),
+      o: makeSide(TEAMS[oppIdx]),
+      fired: {}, momentumP: 1, momentumO: 1, momentumT: 0,
+      usedCards: [], over: false, paused: false, speed: 1,
+      events: [], curCardTag: '', curMin: undefined
+    };
+    $('#pName').textContent = M.p.name; $('#oName').textContent = M.o.name;
+    $('#pCrest').innerHTML = crestSVG(M.p.base, 34);
+    $('#oCrest').innerHTML = crestSVG(M.o.base, 34);
+    $('#stRound').textContent = M.round;
+    $('#feed').innerHTML = '';
+    $('#pauseBtn').textContent = '暂停'; $('#pauseBtn').classList.remove('on');
+    $('#speedBtn').textContent = '速度 ×1';
+    $('#tacticQuick').textContent = '战术：均衡';
+    logMsg('info', M.round + ' 开球。' + M.o.name + ' 总评 ' + ((M.o.att + M.o.def) / 2).toFixed(0) + '，不好踢。');
+    updateHUD();
+    showScreen('#scr-match');
+    startClock();
+    pitchStart();
+  }
+
+  function startClock() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, 800 / M.speed);
+  }
+
+  // ---------- 时钟与模拟 ----------
+  function tick() {
+    if (!M || M.paused || M.over) return;
+    M.minute += 0.5;
+    const min = Math.floor(M.minute);
+
+    [M.p, M.o].forEach(function (s) {
+      const drain = (0.85 + s.drain) * TACTICS[s.tactic].drain;
+      s.sta = clamp(s.sta - drain * 0.5, 0, 100);
+    });
+
+    simSide(M.p, M.o, true);
+    simSide(M.o, M.p, false);
+    microEvent();
+
+    M.momentumT = Math.max(0, M.momentumT - 0.5);
+    if (M.momentumT <= 0) { M.momentumP = 1; M.momentumO = 1; }
+
+    updateHUD();
+
+    if (min >= 90) { endOfMatch(); return; }
+    if (MARKS.indexOf(min) !== -1 && !M.fired[min]) {
+      M.fired[min] = true;
+      pauseAndDecide(min);
+    }
+  }
+
+  function eff(side) {
+    const staF = side.sta >= 60 ? 1 : 0.72 + 0.28 * side.sta / 60;
+    const morF = 1 + (side.mor - 70) / 260;
+    const tac = TACTICS[side.tactic];
+    return {
+      att: Math.max(40, side.att + tac.attMod) * staF * morF,
+      def: Math.max(40, side.def + tac.defMod) * staF * morF
+    };
+  }
+
+  function fillLine(tpl, atk, def) {
+    return tpl.replace('{s}', pick(atk.base.stars)).replace(/\{o\}/g, def.name);
+  }
+
+  function simSide(atk, def, isPlayer) {
+    // 开局 6 分钟内大幅压制射门（真实比赛也少有开场闪击）
+    const shotP = M.minute < 6 ? 0.007 : 0.03;
+    if (Math.random() > shotP) return;
+    const a = eff(atk), d = eff(def);
+    atk.shots++;
+    pitchKick(isPlayer, 0.83);   // 球推进到进攻三区
+    const mom = isPlayer ? M.momentumP : M.momentumO;
+    const conv = clamp(0.26 * (a.att / (0.5 * (a.att + d.def))) * mom, 0.04, 0.55);
+    if (Math.random() < conv) {
+      atk.score++;
+      const line = fillLine(pick(GOAL_LINES), atk, def);
+      logMsg('goal', '⚽ GOAL！' + line + ' 比分 ' + M.p.score + ':' + M.o.score);
+      M.events.push({ min: Math.floor(M.minute), type: 'goal', side: isPlayer ? 'p' : 'o', text: line });
+      pitchKick(isPlayer, 0.965, 0.5);   // 球进网
+      goalFx = { t: 1, side: isPlayer ? 'p' : 'o' };
+      showGoalToast(isPlayer);
+      if (isPlayer) { M.momentumP = 1.3; M.momentumO = 0.85; M.o.mor = clamp(M.o.mor - 10, 0, 100); M.p.mor = clamp(M.p.mor + 8, 0, 100); }
+      else { M.momentumO = 1.3; M.momentumP = 0.85; M.p.mor = clamp(M.p.mor - 10, 0, 100); M.o.mor = clamp(M.o.mor + 8, 0, 100); }
+      M.momentumT = 6;
+      updateHUD();
+    } else if (Math.random() < 0.45) {
+      logMsg('', fillLine(pick(SHOT_LINES), atk, def));
+    }
+  }
+
+  // ---------- 场上随机事件 ----------
+  function microEvent() {
+    if (Math.random() > 0.024) return;
+    const r = Math.random();
+    if (r < 0.14) {
+      const carded = Math.random() < 0.5 ? M.p : M.o;
+      logMsg('warn', (carded === M.p ? '你方' : M.o.name) + ' 球员犯规吃到一张黄牌，接下来要收着踢了。');
+      carded.def = clamp(carded.def - 1, 60, 110);
+      M.events.push({ min: Math.floor(M.minute), type: 'card', side: carded === M.p ? 'p' : 'o', text: (carded === M.p ? '你方' : M.o.name) + ' 球员染黄' });
+    } else if (r < 0.26) {
+      const hurt = Math.random() < 0.5 ? M.p : M.o;
+      hurt.sta = clamp(hurt.sta - 4, 0, 100);
+      logMsg('warn', pick(hurt.base.stars) + ' 有点拉伤的迹象，队医进场处理，还能坚持。');
+    } else if (r < 0.34) {
+      const scored = M.p.score > M.o.score ? M.p : (M.o.score > 0 ? M.o : M.p);
+      if (scored.score > 0 && Math.random() < 0.5) {
+        scored.score--;
+        logMsg('warn', 'VAR 介入：' + (scored === M.p ? '你方' : M.o.name) + ' 进球因越位被取消！比分 ' + M.p.score + ':' + M.o.score);
+        M.events.push({ min: Math.floor(M.minute), type: 'var', side: scored === M.p ? 'p' : 'o', text: 'VAR 取消 ' + (scored === M.p ? '你方' : M.o.name) + ' 进球（越位）' });
+      } else {
+        logMsg('', pick(MICRO_LINES));
+      }
+    } else if (r < 0.46) {
+      M.o.att = clamp(M.o.att + 2, 60, 110);
+      logMsg('info', M.o.name + ' 作出换人调整，攻势有所增强。');
+    } else if (r < 0.58) {
+      M.o.def = clamp(M.o.def + 2, 60, 110);
+      logMsg('info', M.o.name + ' 收缩阵型，防线更稳了。');
+    } else if (r < 0.7) {
+      M.p.mor = clamp(M.p.mor + 2, 0, 100);
+      logMsg('', '南看台的鼓声震天，你的球员被点燃了。');
+    } else {
+      logMsg('', pick(MICRO_LINES));
+    }
+    updateHUD();
+  }
+
+  // ---------- HUD ----------
+  function updateHUD() {
+    $('#score').textContent = M.p.score + ' : ' + M.o.score;
+    const mm = Math.min(90, Math.floor(M.minute));
+    $('#clock').textContent = M.paused ? '已暂停' : (mm < 10 ? '0' : '') + mm + "'";
+    const ep = eff(M.p), eo = eff(M.o);
+    const poss = clamp(50 + Math.round((ep.att - eo.att) * 0.55), 28, 72);
+    $('#stPoss').textContent = '控球 ' + poss + '%';
+    $('#stShots').textContent = '射门 ' + M.p.shots + ' - ' + M.o.shots;
+    $('#staPct').textContent = Math.round(M.p.sta) + '%';
+    $('#staFill').style.width = M.p.sta + '%';
+    $('#staFill').style.background = M.p.sta > 50 ? '#f2b134' : M.p.sta > 25 ? '#ef9f27' : '#a32d2d';
+    pitchTargets();
+  }
+
+  // ---------- 战术板 v1：阵型骨架 + 攻防重心 + 球位置 ----------
+  const FORM_X = [0.055, 0.20, 0.20, 0.20, 0.20, 0.40, 0.40, 0.40, 0.62, 0.67, 0.62];
+  const FORM_Y = [0.50, 0.15, 0.37, 0.63, 0.85, 0.24, 0.50, 0.76, 0.16, 0.50, 0.84];
+  let pitchPos = null, pitchTgt = null;
+  let pitchBall = { x: 0.5, y: 0.5 }, pitchBallT = { x: 0.5, y: 0.5 };
+  let pitchRaf = null;
+  let ballZone = 0.5;      // 球在攻防方向上的位置：0 我方门线，1 对方门线
+  let ballHold = 0;        // 射门/进球后保持球位若干 tick，避免被游走逻辑覆盖
+  let goalFx = { t: 0, side: 'p' };
+
+  // 把球送到指定纵深处（depth 从对方门线算）
+  function pitchKick(isPlayer, depth, ny) {
+    const x = isPlayer ? depth : 1 - depth;
+    pitchBallT = { x: x, y: clamp(ny === undefined ? 0.25 + Math.random() * 0.5 : ny, 0.1, 0.9) };
+    ballZone = x;
+    ballHold = 3;
+  }
+
+  function showGoalToast(isPlayer) {
+    const el = $('#goalToast');
+    if (!el) return;
+    el.textContent = isPlayer ? '⚽ GOAL！' : '⚽ 丢球';
+    el.classList.toggle('bad', !isPlayer);
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    const sc = $('#score');
+    if (sc) {
+      sc.classList.remove('pop');
+      void sc.offsetWidth;
+      sc.classList.add('pop');
+    }
+  }
+
+  function pitchTargets() {
+    if (!M) return;
+    const ep = eff(M.p), eo = eff(M.o);
+    const poss = clamp(0.5 + (ep.att - eo.att) * 0.0055, 0.27, 0.73);
+    const tacBase = function (t) { return t === 'att' ? 0.86 : t === 'def' ? 0.20 : 0.52; };
+    const lead = M.p.score - M.o.score;
+    const pushP = clamp(tacBase(M.p.tactic) + (lead < 0 ? 0.10 : lead > 0 ? -0.06 : 0) + (M.momentumP - 1) * 0.45, 0.05, 1);
+    const pushO = clamp(tacBase(M.o.tactic) + (lead > 0 ? 0.10 : lead < 0 ? -0.06 : 0) + (M.momentumO - 1) * 0.45, 0.05, 1);
+    const widthP = M.p.tactic === 'def' ? 0.82 : M.p.tactic === 'att' ? 1.08 : 1;
+    const widthO = M.o.tactic === 'def' ? 0.82 : M.o.tactic === 'att' ? 1.08 : 1;
+    const t = [];
+    for (let i = 0; i < 11; i++) {
+      const gk = i === 0;
+      const shiftP = (pushP - 0.5) * (gk ? 0.05 : 0.34) + (poss - 0.5) * (gk ? 0.08 : 0.26);
+      const shiftO = (pushO - 0.5) * (gk ? 0.05 : 0.34) + (0.5 - poss) * (gk ? 0.08 : 0.26);
+      t.push({
+        x: clamp(FORM_X[i] + shiftP, 0.028, 0.955),
+        y: clamp(0.5 + (FORM_Y[i] - 0.5) * widthP, 0.06, 0.94),
+        side: 'p'
+      });
+      t.push({
+        x: clamp(1 - (FORM_X[i] + shiftO), 0.045, 0.972),
+        y: clamp(0.5 + (FORM_Y[i] - 0.5) * widthO, 0.06, 0.94),
+        side: 'o'
+      });
+    }
+    pitchTgt = t;
+    // 球：跟随攻防推进做随机游走，射门/进球时由 pitchKick 接管
+    if (ballHold > 0) {
+      ballHold--;
+    } else {
+      const desired = clamp(0.5 + (poss - 0.5) * 1.7 + (pushP - 0.5) * 0.6, 0.14, 0.86);
+      ballZone += (desired - ballZone) * 0.45 + (Math.random() - 0.5) * 0.3;
+      ballZone = clamp(ballZone, 0.08, 0.92);
+      pitchBallT = {
+        x: ballZone,
+        y: clamp(pitchBall.y + (Math.random() - 0.5) * 0.75, 0.12, 0.88)
+      };
+    }
+    const info = $('#pitchInfo');
+    if (info) info.textContent = '4-3-3 · ' + TACTICS[M.p.tactic].label + ' · 控球 ' +
+      Math.round(poss * 100) + '%';
+  }
+
+  function pitchDraw(ctx, w, h) {
+    // 草地
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#12301f');
+    g.addColorStop(1, '#0d2417');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // 条纹
+    ctx.fillStyle = 'rgba(255,255,255,0.022)';
+    for (let i = 0; i < 8; i += 2) ctx.fillRect(i * w / 8, 0, w / 8, h);
+    // 白线
+    const pad = 8;
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, pad); ctx.lineTo(w / 2, h - pad); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, h * 0.17, 0, Math.PI * 2); ctx.stroke();
+    // 禁区
+    const boxH = h * 0.46, boxW = w * 0.11;
+    ctx.strokeRect(pad, (h - boxH) / 2, boxW, boxH);
+    ctx.strokeRect(w - pad - boxW, (h - boxH) / 2, boxW, boxH);
+    // 球门
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(pad - 3, h / 2 - h * 0.09, 3, h * 0.18);
+    ctx.fillRect(w - pad, h / 2 - h * 0.09, 3, h * 0.18);
+
+    if (!pitchPos) return;
+    const px = function (x) { return pad + x * (w - pad * 2); };
+    const py = function (y) { return pad + y * (h - pad * 2); };
+
+    // 球员
+    for (let i = 0; i < pitchPos.length; i++) {
+      const p = pitchPos[i];
+      const isP = p.side === 'p';
+      const base = isP ? M.p.base : M.o.base;
+      const r = 4.4;
+      ctx.beginPath();
+      ctx.arc(px(p.x), py(p.y), r, 0, Math.PI * 2);
+      ctx.fillStyle = base.c1 || '#888';
+      ctx.fill();
+      // 己方体能变差时描边变橙/红
+      let ring = 'rgba(255,255,255,0.85)';
+      if (isP) ring = M.p.sta > 55 ? 'rgba(255,255,255,0.85)' : M.p.sta > 30 ? '#f2b134' : '#e06c6c';
+      ctx.lineWidth = isP ? 1.6 : 1.1;
+      ctx.strokeStyle = ring;
+      ctx.stroke();
+    }
+
+    // 进球特效：扩散光环 + GOAL 文字
+    if (goalFx.t > 0) {
+      const gx = px(pitchBall.x), gy = py(pitchBall.y);
+      const a = goalFx.t;
+      const col = goalFx.side === 'p' ? '242,177,52' : '224,108,108';
+      const rad = 14 + (1 - a) * 62;
+      const gl = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad + 26);
+      gl.addColorStop(0, 'rgba(' + col + ',' + (0.55 * a) + ')');
+      gl.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(gx, gy, rad + 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(' + col + ',' + (0.9 * a) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = Math.min(1, a * 1.6);
+      ctx.fillStyle = goalFx.side === 'p' ? '#ffe6a8' : '#ffc9c9';
+      ctx.font = '900 26px "PingFang SC","Microsoft YaHei",Arial,sans-serif';
+      ctx.fillText(goalFx.side === 'p' ? 'GOAL' : '丢球', w / 2, h / 2 + 9);
+      ctx.globalAlpha = 1;
+    }
+
+    // 球
+    const bx = px(pitchBall.x), by = py(pitchBall.y);
+    ctx.beginPath();
+    ctx.arc(bx, by, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function pitchLoop() {
+    const cv = $('#pitch');
+    if (!cv || !M) { pitchRaf = null; return; }
+    const dpr = window.devicePixelRatio || 1;
+    const cw = cv.clientWidth, ch = cv.clientHeight;
+    if (!cw || !ch) { pitchRaf = requestAnimationFrame(pitchLoop); return; }
+    if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) {
+      cv.width = Math.round(cw * dpr);
+      cv.height = Math.round(ch * dpr);
+    }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (pitchTgt && !pitchPos) {
+      pitchPos = pitchTgt.map(function (p) { return { x: p.x, y: p.y, side: p.side }; });
+      pitchBall = { x: pitchBallT.x, y: pitchBallT.y };
+    }
+    if (pitchPos && pitchTgt && pitchPos.length === pitchTgt.length) {
+      const k = 0.14;
+      for (let i = 0; i < pitchPos.length; i++) {
+        pitchPos[i].x += (pitchTgt[i].x - pitchPos[i].x) * k;
+        pitchPos[i].y += (pitchTgt[i].y - pitchPos[i].y) * k;
+      }
+      pitchBall.x += (pitchBallT.x - pitchBall.x) * k;
+      pitchBall.y += (pitchBallT.y - pitchBall.y) * k;
+    }
+    if (goalFx.t > 0) goalFx.t = Math.max(0, goalFx.t - 0.016);
+    // 任何情况下都保证特效会衰减结束（移出条件块）
+    pitchDraw(ctx, cw, ch);
+    pitchRaf = requestAnimationFrame(pitchLoop);
+  }
+
+  function pitchStart() {
+    if (pitchRaf) cancelAnimationFrame(pitchRaf);
+    pitchPos = null;
+    ballZone = 0.5;
+    ballHold = 0;
+    goalFx = { t: 0, side: 'p' };
+    pitchBall = { x: 0.5, y: 0.5 };
+    pitchBallT = { x: 0.5, y: 0.5 };
+    const toast = $('#goalToast');
+    if (toast) toast.classList.remove('show');
+    pitchTargets();
+    pitchLoop();
+  }
+
+  function pitchStop() {
+    if (pitchRaf) { cancelAnimationFrame(pitchRaf); pitchRaf = null; }
+    pitchPos = null;
+  }
+
+  function logMsg(cls, text) {
+    const feed = $('#feed');
+    const div = document.createElement('div');
+    div.innerHTML = cls === 'goal' ? '<span class="goal">' + text + '</span>'
+      : cls === 'info' ? '<span class="info">' + text + '</span>'
+      : cls === 'warn' ? '<span class="warn">' + text + '</span>'
+      : '<span class="min">' + Math.min(90, Math.floor(M.minute)) + "'</span>" + text;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  // ---------- 工具栏 ----------
+  $('#pauseBtn').addEventListener('click', function () {
+    if (!M || M.over) return;
+    if ($('#decisionModal').classList.contains('show') || $('#soModal').classList.contains('show') || $('#endModal').classList.contains('show')) return;
+    M.paused = !M.paused;
+    this.textContent = M.paused ? '继续' : '暂停';
+    this.classList.toggle('on', M.paused);
+    logMsg('info', M.paused ? '教练按下了暂停键，比赛暂时冻结。' : '比赛恢复。');
+    updateHUD();
+  });
+  $('#speedBtn').addEventListener('click', function () {
+    if (!M || M.over) return;
+    M.speed = M.speed === 1 ? 2 : 1;
+    this.textContent = '速度 ×' + M.speed;
+    startClock();
+  });
+  $('#tacticQuick').addEventListener('click', function () {
+    if (!M || M.over) return;
+    openDecision(true);
+  });
+
+  // ---------- 决策 ----------
+  function pauseAndDecide(min) {
+    if (min === 45) { logMsg('info', '上半场结束，' + M.p.score + ':' + M.o.score); }
+    openDecision(false, min);
+  }
+
+  function openDecision(isQuick, min) {
+    M.paused = true;
+    const s = { diff: M.p.score - M.o.score, sta: M.p.sta, minute: M.minute, subs: M.p.subs };
+    let card;
+    if (!isQuick && min === 45) card = HT_CARD;
+    else {
+      let pool = CARDS.filter(function (c) { return c.cond(s) && M.usedCards.indexOf(c) === -1; });
+      if (!pool.length) { M.usedCards = []; pool = CARDS.filter(function (c) { return c.cond(s); }); }
+      card = pick(pool);
+      if (!isQuick) M.usedCards.push(card);
+    }
+    $('#dTag').textContent = (min !== undefined ? '第 ' + min + ' 分钟 · ' : '暂停 · ') + card.tag;
+    M.curCardTag = card.tag;
+    M.curMin = min;
+    $('#dTitle').textContent = card.title;
+    $('#dText').textContent = card.text;
+    const box = $('#dChoices');
+    box.innerHTML = '';
+    card.choices.forEach(function (ch) {
+      const btn = document.createElement('button');
+      const disabled = ch.need === 'sub' && M.p.subs <= 0;
+      btn.disabled = disabled;
+      btn.innerHTML = '<div class="clabel">' + ch.label + (disabled ? '（换人名额已用完）' : '') + '</div><div class="cdesc">' + ch.desc + '</div>';
+      btn.addEventListener('click', function () { applyChoice(ch); });
+      box.appendChild(btn);
+    });
+    renderTactics();
+    updateHUD();
+    $('#decisionModal').classList.add('show');
+  }
+
+  const HT_CARD = {
+    tag:'中场休息', title:'中场哨响',
+    text:'球员们回到更衣室。15 分钟，一块白板，你来定调。',
+    choices:[
+      { label:'吹风机训话', desc:'士气 +9 / 体能 +6', fx:{ mor:9, sta:6 }, log:'更衣室里你的声音在回荡。下半场，队员们眼里有火。' },
+      { label:'针对性战术调整', desc:'进攻 +5 / 防守 +5 / 体能 -5', fx:{ att:5, def:5, sta:-5 }, log:'你在白板上画出三条跑位线，队员们恍然大悟。' },
+      { label:'让球员放松', desc:'体能 +14', fx:{ sta:14 }, log:'你讲了个笑话，更衣室笑作一团。绷紧的弦松开了。' }
+    ]
+  };
+
+  function renderTactics() {
+    document.querySelectorAll('#tacticRow button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.t === M.p.tactic);
+    });
+    $('#tacticHint').textContent = '当前战术：' + TACTICS[M.p.tactic].label + '（' + TACTICS[M.p.tactic].hint + '）';
+    $('#tacticQuick').textContent = '战术：' + TACTICS[M.p.tactic].label;
+  }
+
+  document.querySelectorAll('#tacticRow button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      M.p.tactic = b.dataset.t;
+      renderTactics();
+      logMsg('info', '战术切换：' + TACTICS[M.p.tactic].label);
+    });
+  });
+
+  function applyChoice(ch) {
+    const fx = typeof ch.fx === 'function' ? ch.fx() : (ch.fx || {});
+    const p = M.p;
+    if (fx.att) p.att = clamp(p.att + fx.att, 60, 110);
+    if (fx.def) p.def = clamp(p.def + fx.def, 60, 110);
+    if (fx.mor) p.mor = clamp(p.mor + fx.mor, 0, 100);
+    if (fx.sta) p.sta = clamp(p.sta + fx.sta, 0, 100);
+    if (fx.drain) p.drain += fx.drain;
+    if (fx.sub) { p.subs--; p.sta = clamp(p.sta + 10, 0, 100); }
+    M.events.push({ min: M.curMin !== undefined ? M.curMin : Math.floor(M.minute), type: 'dec', side: 'p', text: (M.curCardTag ? '【' + M.curCardTag + '】' : '') + ch.label });
+    logMsg('', ch.log);
+    if (Math.random() < 0.5) {
+      if (Math.random() < 0.5) { M.o.att = clamp(M.o.att + 2, 60, 110); logMsg('info', M.o.name + ' 压上了，攻势变猛。'); }
+      else { M.o.def = clamp(M.o.def + 2, 60, 110); logMsg('info', M.o.name + ' 收缩了阵型。'); }
+    }
+    const min = Math.floor(M.minute);
+    $('#decisionModal').classList.remove('show');
+    if (!M.over && min < 90) { M.paused = false; }
+    updateHUD();
+  }
+
+  // ---------- 终场 ----------
+  function endOfMatch() {
+    M.over = true;
+    M.paused = true;
+    if (timer) { clearInterval(timer); timer = null; }
+    pitchStop();
+    logMsg('info', '全场结束，' + M.p.score + ':' + M.o.score);
+    if (M.p.score !== M.o.score) finishMatch(M.p.score > M.o.score, false);
+    else setTimeout(startShootout, 600);
+  }
+
+  function statsHTML() {
+    return '全场数据<br>比分 <b>' + M.p.score + ' : ' + M.o.score + '</b><br>' +
+      '控球约 <b>' + clamp(50 + Math.round((eff(M.p).att - eff(M.o).att) * 0.55), 28, 72) + '%</b> · ' +
+      '射门 <b>' + M.p.shots + ' - ' + M.o.shots + '</b><br>' +
+      '剩余换人 <b>' + M.p.subs + '</b> · 战术 <b>' + TACTICS[M.p.tactic].label + '</b>';
+  }
+
+  function verdictText(win, byPens) {
+    const d = M.p.score - M.o.score;
+    const total = M.p.score + M.o.score;
+    if (win) {
+      if (byPens) return '点球大战是心理的较量，这一轮你赢下了。';
+      if (d >= 3) return '一场统治级的表现，你的每个决定都被执行力放大了。';
+      if (d === 2) return '干净利落的胜利，换人和战术调整都收到了效果。';
+      if (total >= 5) return '疯狂的进球大战，你在最后笑到了最后。';
+      return '比分胶着但拿下了，足球只认结果。';
+    }
+    if (byPens) return '点球的残酷在于：差一步，就是差一步。';
+    if (d <= -3) return '一场需要复盘的失利，看看决策时间线，问题会自己浮出来。';
+    if (total >= 5) return '对攻到了最后一分钟，虽败犹荣。';
+    return '足球有时候不讲道理，卷土重来吧。';
+  }
+
+  function buildSummary(win, byPens) {
+    const box = $('#endSummary');
+    let html = '<div class="sum-head">📜 赛后总结</div>';
+    // 按时间排序的完整时间线
+    const evs = M.events.slice().sort(function (a, b) { return a.min - b.min; });
+    if (!evs.length) {
+      html += '<div class="sum-row"><span class="stext">一场沉闷的 0:0——至少防守端无可挑剔。</span></div>';
+    } else {
+      evs.forEach(function (e) {
+        const cls = e.type === 'goal' ? 'goal' : (e.type === 'card' || e.type === 'var') ? 'warn' : 'dec';
+        const label = e.type === 'goal' ? (e.side === 'p' ? '⚽ 我方进球' : '⚽ 对方进球')
+          : e.type === 'card' ? '🟨 黄牌'
+          : e.type === 'var' ? '📺 VAR'
+          : '🧠 决策';
+        html += '<div class="sum-row ' + cls + '"><span class="smin">' + e.min + "'</span>" +
+          '<span class="stext">' + label + ' · ' + e.text + '</span></div>';
+      });
+    }
+    if (byPens) html += '<div class="sum-row"><span class="smin">点球</span><span class="stext">点球大战 ' + so.p + ' : ' + so.o + (win ? '，你方获胜' : '，你方落败') + '</span></div>';
+    html += '<div class="sum-verdict">🎙 ' + verdictText(win, byPens) + '</div>';
+    box.innerHTML = html;
+  }
+
+  function finishMatch(win, byPens) {
+    const end = $('#endModal');
+    run.results[run.roundIdx] = {
+      round: ROUNDS[run.roundIdx],
+      opp: TEAMS[run.opponents[run.roundIdx]],
+      p: M.p.score, o: M.o.score,
+      pens: byPens ? (so.p + ' : ' + so.o) : null,
+      win: win
+    };
+    $('#shareBtn').style.display = (win && run.roundIdx === 3) ? 'block' : 'none';
+    if (win) {
+      if (run.roundIdx === 3) {
+        $('#endTitle').textContent = '🏆 欧冠冠军！';
+        $('#endSub').textContent = (byPens ? '点球大战险胜，' : '') + '你率领 ' + M.p.name + ' 登顶欧洲之巅！';
+        $('#endBtn').textContent = '再来一个王朝';
+      } else {
+        $('#endTitle').textContent = '✅ 晋级成功';
+        $('#endSub').textContent = (byPens ? '点球大战艰难取胜！' : '常规时间拿下比赛！') + '下一关：' + ROUNDS[run.roundIdx + 1];
+        $('#endBtn').textContent = '继续征程';
+      }
+    } else {
+      $('#endTitle').textContent = '❌ 止步 ' + ROUNDS[run.roundIdx].replace('淘汰赛', '').replace('决赛', '赛');
+      $('#endSub').textContent = (byPens ? '点球憾负。' : '被 ' + M.o.name + ' 淘汰。') + '足球就是这样，明年再来。';
+      $('#endBtn').textContent = '重新开始';
+    }
+    $('#endStats').innerHTML = statsHTML();
+    M.result = win ? 'win' : 'lose';
+    buildSummary(win, byPens);
+    end.classList.add('show');
+  }
+
+  $('#endBtn').addEventListener('click', function () {
+    $('#endModal').classList.remove('show');
+    pitchStop();
+    if (M.result === 'win') {
+      if (run.roundIdx === 3) { showScreen('#scr-select'); return; }
+      run.roundIdx++;
+      renderBracket();
+      showScreen('#scr-bracket');
+    } else {
+      showScreen('#scr-select');
+    }
+  });
+
+  // ---------- 夺冠分享卡 ----------
+  let shareDataUrl = null;
+  const CARD_W = 1080, CARD_H = 1580;
+
+  function loadImg(src) {
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+
+  // 队徽转 dataURL：避免 canvas 被 file:// 图片污染导致无法导出
+  async function logoDataUrl(code) {
+    try {
+      const res = await fetch('logos/' + code + '.png');
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const fr = new FileReader();
+      return await new Promise(function (resolve) {
+        fr.onload = function () { resolve(fr.result); };
+        fr.onerror = function () { resolve(null); };
+        fr.readAsDataURL(blob);
+      });
+    } catch (e) { return null; }
+  }
+
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function setFont(ctx, size, weight) {
+    ctx.font = (weight || 700) + ' ' + size + 'px "PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif';
+  }
+
+  async function buildShareCard(overrides) {
+    const useRun = overrides ? Object.assign({}, run, overrides) : run;
+    const me = TEAMS[useRun.teamIdx];
+    const cv = document.createElement('canvas');
+    cv.width = CARD_W; cv.height = CARD_H;
+    const ctx = cv.getContext('2d');
+
+    // 背景
+    const bg = ctx.createLinearGradient(0, 0, 0, CARD_H);
+    bg.addColorStop(0, '#141821');
+    bg.addColorStop(0.42, '#0b0d12');
+    bg.addColorStop(1, '#07080b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+    // 顶部金色光晕
+    const glow = ctx.createRadialGradient(CARD_W / 2, 300, 60, CARD_W / 2, 300, 640);
+    glow.addColorStop(0, 'rgba(242,177,52,0.22)');
+    glow.addColorStop(1, 'rgba(242,177,52,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, CARD_W, 900);
+
+    // 中圈装饰
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(CARD_W / 2, 1420, 190, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(CARD_W / 2, 1230); ctx.lineTo(CARD_W / 2, 1580);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f2b134';
+    setFont(ctx, 22, 700);
+    ctx.fillText('C H A M P I O N S   G M   ·   2 0 2 5 - 2 6', CARD_W / 2, 108);
+
+    ctx.fillStyle = '#f5f3ee';
+    setFont(ctx, 66, 800);
+    ctx.fillText('我的欧冠之路', CARD_W / 2, 196);
+
+    // 教练署名
+    const coachSign = useRun.coach || coachName;
+    if (coachSign) {
+      ctx.fillStyle = '#f2b134';
+      setFont(ctx, 24, 700);
+      ctx.fillText('主教练 · ' + coachSign, CARD_W / 2, 234);
+    }
+
+    // 冠军队徽 + 队名
+    const meLogo = await logoDataUrl(me.code);
+    if (meLogo) {
+      const img = await loadImg(meLogo);
+      if (img) {
+        const s = 190, x = (CARD_W - s) / 2, y = 246;
+        ctx.save();
+        ctx.shadowColor = 'rgba(242,177,52,0.45)';
+        ctx.shadowBlur = 34;
+        ctx.drawImage(img, x, y, s, s);
+        ctx.restore();
+      }
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    setFont(ctx, 46, 800);
+    ctx.fillText(me.name, CARD_W / 2, 508);
+
+    ctx.fillStyle = '#8b8f9a';
+    setFont(ctx, 24, 500);
+    const champ = useRun.results.filter(function (r) { return r && r.win; }).length;
+    ctx.fillText('从 16 强出发 · ' + champ + ' 战登顶欧洲之巅', CARD_W / 2, 556);
+
+    // 分隔线
+    ctx.strokeStyle = 'rgba(242,177,52,0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(190, 590); ctx.lineTo(CARD_W - 190, 590);
+    ctx.stroke();
+
+    // 四轮战绩
+    const rowX = 90, rowW = CARD_W - 180, rowH = 148, gap = 20;
+    let y = 622;
+    for (let i = 0; i < 4; i++) {
+      const r = useRun.results[i];
+      rrect(ctx, rowX, y, rowW, rowH, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fill();
+      ctx.strokeStyle = i === 3 ? 'rgba(242,177,52,0.55)' : 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = i === 3 ? 2 : 1;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = i === 3 ? '#f2b134' : '#9aa0ad';
+      setFont(ctx, 22, 700);
+      ctx.fillText(i === 3 ? '决赛 · 冠军之战' : r ? r.round : ROUNDS[i], rowX + 40, y + 48);
+
+      ctx.fillStyle = '#f2f0ec';
+      setFont(ctx, 34, 700);
+      ctx.fillText(r ? 'vs ' + r.opp.name : '—', rowX + 40, y + 106);
+
+      if (r) {
+        const oppLogo = await logoDataUrl(r.opp.code);
+        if (oppLogo) {
+          const oImg = await loadImg(oppLogo);
+          if (oImg) ctx.drawImage(oImg, rowX + rowW - 300, y + 34, 80, 80);
+        }
+        ctx.textAlign = 'right';
+        ctx.fillStyle = r.win ? '#3fd18b' : '#e06c6c';
+        setFont(ctx, 40, 800);
+        ctx.fillText(r.p + ' : ' + r.o, rowX + rowW - 42, y + 92);
+        if (r.pens) {
+          ctx.fillStyle = '#8b8f9a';
+          setFont(ctx, 20, 500);
+          ctx.fillText('点球 ' + r.pens, rowX + rowW - 42, y + 120);
+        }
+      }
+      y += rowH + gap;
+    }
+
+    // 汇总
+    const gp = useRun.results.reduce(function (a, r) { return a + (r ? r.p : 0); }, 0);
+    const go = useRun.results.reduce(function (a, r) { return a + (r ? r.o : 0); }, 0);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#b9bcc4';
+    setFont(ctx, 24, 600);
+    ctx.fillText('总比分 ' + gp + ' : ' + go + '　·　一座大耳朵杯', CARD_W / 2, 1320);
+
+    // 奖杯
+    ctx.font = '92px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+    ctx.fillText('🏆', CARD_W / 2, 1440);
+
+    ctx.fillStyle = '#f2b134';
+    setFont(ctx, 24, 700);
+    ctx.fillText('欧冠教头 · CHAMPIONS GM', CARD_W / 2, 1512);
+    ctx.fillStyle = '#5d6270';
+    setFont(ctx, 19, 500);
+    ctx.fillText('你的每个选择，都在实时改写比赛走向', CARD_W / 2, 1546);
+
+    return cv.toDataURL('image/png');
+  }
+
+  async function openShareCard() {
+    const pv = $('#sharePreview');
+    pv.innerHTML = '<div style="padding:36px;color:#8b8f9a;font-size:13px">正在生成图片…</div>';
+    $('#shareModal').classList.add('show');
+    try {
+      shareDataUrl = await buildShareCard();
+      pv.innerHTML = '<img src="' + shareDataUrl + '" alt="我的欧冠之路">';
+    } catch (e) {
+      pv.innerHTML = '<div style="padding:36px;color:#e06c6c;font-size:13px;text-align:center">生成失败：' +
+        (e && e.message ? e.message : '未知错误') + '</div>';
+    }
+  }
+
+  $('#shareBtn').addEventListener('click', openShareCard);
+  $('#shareClose').addEventListener('click', function () { $('#shareModal').classList.remove('show'); });
+  $('#shareSave').addEventListener('click', function () {
+    if (!shareDataUrl) return;
+    try {
+      const a = document.createElement('a');
+      a.href = shareDataUrl;
+      a.download = '欧冠之路-' + TEAMS[run.teamIdx].name + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      showError('保存失败，请长按图片保存');
+    }
+  });
+
+  // ---------- 点球大战 ----------
+  function startShootout() {
+    logMsg('info', '进入点球大战！');
+    so = { round: 1, phase: 'kick', p: 0, o: 0, pK: 0, oK: 0, pRes: [], oRes: [], log: [] };
+    $('#soModal').classList.add('show');
+    renderSO();
+    soNext();
+  }
+
+  function soDotsHTML(res) {
+    if (res.length === 0 || res[0] === undefined) return '<div class="so-dot"></div>';
+    return '<div class="so-dot ' + (res[0] ? 'g' : 'm') + '"></div>';
+  }
+
+  function renderSO() {
+    $('#soScore').textContent = so.p + ' : ' + so.o;
+    $('#soRound').textContent = '第 ' + so.round + ' 轮 · ' + (so.phase === 'kick' ? '你方主罚：选角度' : '对方主罚：你选扑救方向');
+    $('#soDots').innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:4px;align-items:center"><span style="font-size:10px;color:#8b8f9a">你</span><div style="display:flex;gap:6px">' +
+      Array.from({ length: 5 }, function (_, i) { return soDotsHTML([so.pRes[i]]); }).join('') + '</div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:4px;align-items:center"><span style="font-size:10px;color:#8b8f9a">对手</span><div style="display:flex;gap:6px">' +
+      Array.from({ length: 5 }, function (_, i) { return soDotsHTML([so.oRes[i]]); }).join('') + '</div></div>';
+    $('#soLog').innerHTML = so.log.slice(-8).map(function (l) { return '<div>' + l + '</div>'; }).join('');
+  }
+
+  function soButtons(mode) {
+    const box = $('#soChoices');
+    box.innerHTML = '';
+    [['L', '左'], ['C', '中'], ['R', '右']].forEach(function (d) {
+      const btn = document.createElement('button');
+      btn.style.textAlign = 'center';
+      btn.innerHTML = '<div class="clabel">' + d[1] + (mode === 'save' ? '（扑这个方向）' : '') + '</div>';
+      btn.addEventListener('click', function () { soResolve(mode, d[0]); });
+      box.appendChild(btn);
+    });
+  }
+
+  function soNext() {
+    if (soDecided()) { soFinish(); return; }
+    soButtons(so.phase === 'kick' ? 'kick' : 'save');
+    renderSO();
+  }
+
+  function soSaveProb(dist) {
+    if (dist === 0) return 0.75;
+    if (dist === 1) return 0.22;
+    return 0.05;
+  }
+  function relDist(a, b) {
+    if (a === b) return 0;
+    if ((a === 'L' && b === 'C') || (a === 'C' && b === 'L') || (a === 'C' && b === 'R') || (a === 'R' && b === 'C')) return 1;
+    return 2;
+  }
+
+  function soResolve(mode, dir) {
+    $('#soChoices').innerHTML = '';
+    if (mode === 'kick') {
+      const keeper = pick(['L', 'C', 'R']);
+      const saved = Math.random() < soSaveProb(relDist(dir, keeper));
+      so.pK++;
+      so.pRes.push(!saved);
+      if (saved) so.log.push('第' + so.round + '轮 你方：被扑出！');
+      else { so.p++; so.log.push('第' + so.round + '轮 你方：球进了！'); }
+      so.phase = 'save';
+    } else {
+      const shooter = pick(['L', 'C', 'R']);
+      const saved = Math.random() < soSaveProb(relDist(dir, shooter));
+      so.oK++;
+      so.oRes.push(!saved);
+      if (saved) so.log.push('第' + so.round + '轮 对方：你的门将神扑！');
+      else { so.o++; so.log.push('第' + so.round + '轮 对方：罚进了。'); }
+      so.round++;
+      so.phase = 'kick';
+    }
+    renderSO();
+    setTimeout(function () {
+      if (soDecided()) soFinish(); else soNext();
+    }, 700);
+  }
+
+  function soDecided() {
+    if (so.round <= 5) {
+      if (so.p > so.o + (5 - so.oK)) return true;
+      if (so.o > so.p + (5 - so.pK)) return true;
+      if (so.pK === 5 && so.oK === 5 && so.p !== so.o) return true;
+      return false;
+    }
+    return so.pK === so.oK && so.p !== so.o;
+  }
+
+  function soFinish() {
+    const win = so.p > so.o;
+    so.log.push(win ? '点球大战获胜！' : '点球大战落败…');
+    renderSO();
+    setTimeout(function () {
+      $('#soModal').classList.remove('show');
+      finishMatch(win, true);
+    }, 900);
+  }
+
+  // ---------- 启动 ----------
+  showScreen('#scr-name');
+})();
+</script>
+</body>
+</html>
