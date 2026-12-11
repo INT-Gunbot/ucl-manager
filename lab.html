@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>欧冠教头 · 数值实验室</title>
+<style>
+  :root {
+    --bg:#0b0d12; --panel:#151a21; --line:#2b323d; --txt:#e8e6e3;
+    --dim:#8b8f9a; --gold:#f2b134; --blue:#5fb3f0; --green:#3fd18b; --red:#e06c6c;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif; line-height:1.6; padding:24px 16px 60px; }
+  .wrap { max-width:1080px; margin:0 auto; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h1 span { color:var(--gold); font-size:13px; letter-spacing:2px; vertical-align:middle; }
+  .lead { color:var(--dim); font-size:13px; margin-bottom:20px; }
+  .lead a { color:var(--blue); text-decoration:none; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .tab { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:9px 16px; border-radius:9px; font-size:13px; font-weight:700; }
+  .tab.on { background:var(--gold); color:#14161c; border-color:var(--gold); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; display:none; }
+  .panel.on { display:block; }
+  .panel h2 { font-size:17px; margin:0 0 4px; }
+  .panel .desc { color:var(--dim); font-size:12px; margin-bottom:16px; }
+  .ctrl { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  select, input[type=range] { background:#0f1216; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:8px 10px; font-family:inherit; font-size:13px; }
+  .btn { background:var(--gold); color:#14161c; border:none; border-radius:8px; padding:9px 20px; font-size:13px; font-weight:800; }
+  .btn:disabled { opacity:.5; }
+  .val { color:var(--gold); font-weight:700; font-variant-numeric:tabular-nums; }
+  .result { margin-top:16px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  .bar-cell { width:45%; }
+  .bar-bg { height:9px; background:#262b33; border-radius:5px; overflow:hidden; }
+  .bar-fill { height:100%; background:linear-gradient(90deg,#c99020,var(--gold)); border-radius:5px; }
+  .bar-fill.blue { background:linear-gradient(90deg,#2f7fd5,var(--blue)); }
+  .note { margin-top:14px; padding:12px 14px; background:#111820; border-left:3px solid var(--blue); border-radius:6px; font-size:12px; color:#b9c4d0; }
+  .note b { color:var(--gold); }
+  .kpi { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .kpi div { flex:1; min-width:130px; background:#0f1216; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .kpi span { display:block; color:var(--dim); font-size:11px; }
+  .kpi b { display:block; font-size:22px; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .heat td { text-align:center; font-size:11px; padding:6px; }
+  .heat th { text-align:center; font-size:11px; }
+  .spin { color:var(--dim); font-size:13px; padding:20px 0; }
+  .formula { background:#0f1216; border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-family:Consolas,Monaco,monospace; font-size:12px; color:#9fb6d8; margin-bottom:14px; line-height:1.9; }
+  .formula em { color:var(--gold); font-style:normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>欧冠教头 · 数值实验室 <span>BALANCE LAB</span></h1>
+  <div class="lead">与游戏共用 <code>num-core.js</code> 的同一套数值公式 —— 这里验证的就是实际比赛中跑的数值。&nbsp; <a href="index.html">← 返回游戏</a></div>
+
+  <div class="tabs">
+    <button class="tab on" data-p="p1">① 单场对阵模拟</button>
+    <button class="tab" data-p="p2">② 夺冠概率</button>
+    <button class="tab" data-p="p3">③ 决策收益评估</button>
+    <button class="tab" data-p="p4">④ 参数敏感度</button>
+  </div>
+
+  <!-- 模块1：单场对阵 -->
+  <div class="panel on" id="p1">
+    <h2>① 单场对阵模拟</h2>
+    <div class="desc">固定两队，跑数千场蒙特卡洛，观察胜率、进球与 xG 的期望值。验证"实力差 → 胜率梯度"是否符合设计目标。</div>
+    <div class="ctrl">
+      <select id="dA"></select><span style="color:var(--dim)">vs</span><select id="dB"></select>
+      <label class="desc">场次 <input type="range" id="dN" min="500" max="5000" step="500" value="2000" style="vertical-align:middle"></label>
+      <span class="val" id="dNv">2000</span>
+      <button class="btn" id="dRun">运行模拟</button>
+    </div>
+    <div class="result" id="dResult"></div>
+    <div class="note" id="dNote"></div>
+  </div>
+
+  <!-- 模块2：夺冠概率 -->
+  <div class="panel" id="p2">
+    <h2>② 夺冠概率蒙特卡洛</h2>
+    <div class="desc">模拟完整淘汰赛（16 强 → 决赛，4 轮单场定胜负），对手从剩余球队随机抽取，估算每支球队的夺冠概率。这是检验赛制平衡的核心工具。</div>
+    <div class="ctrl">
+      <label>模拟次数 <input type="range" id="cN" min="200" max="4000" step="200" value="1000"></label>
+      <span class="val" id="cNv">1000</span>
+      <button class="btn" id="cRun">开始模拟</button>
+    </div>
+    <div class="result" id="cResult"></div>
+    <div class="note">用同一套 <b>num-core</b> 公式模拟，验证"选队"是否存在明显强队霸权——若头部球队夺冠概率过高，说明赛制缺乏冷门空间。</div>
+  </div>
+
+  <!-- 面板3：决策收益 -->
+  <div class="panel" id="p3">
+    <h2>③ 决策收益评估</h2>
+    <div class="desc" style="margin-bottom:12px">量化每个教练决策的真实价值：同一场比赛，用不同决策跑 N 次，看胜率差多少。这是把"攻+10/防-8"这类模糊描述翻译成胜率贡献的方法。</div>
+    <div class="ctrl">
+      <label>模拟场次 <input type="range" id="dNum" min="200" max="2000" step="200" value="1000"></label>
+      <span class="val" id="dNumv">1000</span>
+      <button class="btn" id="dNumRun">重新评估</button>
+    </div>
+    <div class="result" id="decisionResult"></div>
+    <div class="note">每个决策都用 <b>NUM.derive</b> 的属性加成通道注入，与游戏内 applyChoice 走的数值路径一致。</div>
+  </div>
+
+  <!-- 面板4：参数敏感度 -->
+  <div class="panel" id="p4">
+    <h2>④ 参数敏感度分析</h2>
+    <div class="desc">数值策划的核心工作之一：改动单个参数，观察平衡指标如何变化，找到"手感最好"的参数区间。当前参数以金色标注。</div>
+    <div class="formula" id="fml"></div>
+    <div class="result" id="sResult"></div>
+    <div class="note">冷门空间 = 弱队爆冷胜率；场均进球 = 观赏性指标。二者通常此消彼长——数值策划就是在两者间找平衡点。</div>
+  </div>
+</div>
+
+<script src="teams.js"></script>
+<script src="num-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var N = NUM, T = TEAMS;
+
+  // ---- Tab 切换 ----
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('on'); });
+      document.querySelectorAll('.panel').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on'); $('#' + b.dataset.p).classList.add('on');
+    });
+  });
+
+  // ---- 工具 ----
+  function optsTeam(sel, def) {
+    var s = $(sel);
+    T.forEach(function (t, i) {
+      var o = document.createElement('option');
+      o.value = i; o.textContent = t.name + ' (攻' + t.att + '/防' + t.def + ')';
+      if (i === def) o.selected = true;
+      s.appendChild(o);
+    });
+  }
+  function winRate(a, b, n, tacA, tacB) {
+    var w = 0, ga = 0, gb = 0, xa = 0, xb = 0, sa = 0, sb = 0, pk = 0;
+    for (var i = 0; i < n; i++) {
+      var r = N.simMatch(a, b, { tacA: tacA || 'bal', tacB: tacB || 'bal' });
+      if (r.win) w++;
+      if (r.pens) pk++;
+      ga += r.a; gb += r.b; xa += r.xgA; xb += r.xgB; sa += r.shotsA; sb += r.shotsB;
+    }
+    return { rate: w / n, ga: ga / n, gb: gb / n, xa: xa / n, xb: xb / n, sa: sa / n, sb: sb / n, pens: pk / n };
+  }
+  function pct(x) { return (x * 100).toFixed(1) + '%'; }
+  function f2(x) { return x.toFixed(2); }
+
+  // ============ 面板1：单场对阵 ============
+  optsTeam('#dA', 0); optsTeam('#dB', 31);
+  $('#dN').addEventListener('input', function () { $('#dNv').textContent = this.value; });
+  $('#dRun').addEventListener('click', function () {
+    var a = T[+$('#dA').value], b = T[+$('#dB').value], n = +$('#dN').value;
+    $('#dResult').innerHTML = '<div class="spin">正在模拟 ' + n + ' 场比赛…</div>';
+    setTimeout(function () {
+      var r = winRate(a, b, n);
+      var diff = ((a.att + a.def) / 2 - (b.att + b.def) / 2);
+      $('#dResult').innerHTML =
+        '<div class="kpi">' +
+        '<div><span>' + a.name + ' 胜率</span><b style="color:var(--gold)">' + pct(r.rate) + '</b></div>' +
+        '<div><span>场均进球</span><b>' + f2(r.ga) + ' : ' + f2(r.gb) + '</b></div>' +
+        '<div><span>场均 xG</span><b style="color:var(--blue)">' + f2(r.xa) + ' : ' + f2(r.xb) + '</b></div>' +
+        '<div><span>场均射门</span><b>' + f2(r.sa) + ' : ' + f2(r.sb) + '</b></div>' +
+        '<div><span>进入点球比例</span><b>' + pct(r.pens) + '</b></div>' +
+        '</div>' +
+        '<table><tr><th>指标</th><th>' + a.name + '</th><th>' + b.name + '</th></tr>' +
+        '<tr><td>总评差值</td><td colspan="2">' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + '（' + (Math.abs(diff) > 6 ? '明显强弱差' : '接近势均力敌') + '）</td></tr>' +
+        '<tr><td>风格</td><td>' + N.styleOf(a) + '</td><td>' + N.styleOf(b) + '</td></tr>' +
+        '<tr><td>实际进球 − xG</td><td>' + (r.ga - r.xa >= 0 ? '+' : '') + f2(r.ga - r.xa) + '</td><td>' + (r.gb - r.xb >= 0 ? '+' : '') + f2(r.gb - r.xb) + '</td></tr>' +
+        '</table>';
+      $('#dNote').innerHTML = '<b>解读：</b>xG 与实际进球接近说明模型稳定；若实际进球持续高于 xG，说明终结效率被运气放大。强度差 ' + Math.abs(diff).toFixed(1) + ' 对应胜率 ' + pct(r.rate) + '，' +
+        (Math.abs(r.rate - 0.5) < 0.1 ? '符合"势均力敌"设计目标' : '体现了实力差距，但仍保留冷门空间');
+    }, 30);
+  });
+  $('#dRun').click();
+
+  // ============ 面板2：夺冠概率 ============
+  $('#cN').addEventListener('input', function () { $('#cNv').textContent = this.value; });
+  $('#cRun').addEventListener('click', function () {
+    var n = +$('#cN').value;
+    $('#cResult').innerHTML = '<div class="spin">正在模拟 ' + n + ' 届完整淘汰赛…</div>';
+    setTimeout(function () {
+      var win = new Array(T.length).fill(0), gf = 0, ga = 0, pk = 0;
+      for (var k = 0; k < n; k++) {
+        var alive = T.map(function (_, i) { return i; });
+        for (var round = 0; round < 4 && alive.length > 1; round++) {
+          // 随机配对
+          var pool = alive.slice();
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)); var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          var next = [];
+          for (var m = 0; m + 1 < pool.length; m += 2) {
+            var r = N.simMatch(T[pool[m]], T[pool[m + 1]]);
+            gf += r.a; ga += r.b; if (r.pens) pk++;
+            next.push(r.win ? pool[m] : pool[m + 1]);
+          }
+          if (pool.length % 2) next.push(pool[pool.length - 1]);
+          alive = next;
+        }
+        if (alive.length) win[alive[0]]++;
+      }
+      var order = T.map(function (_, i) { return i; }).sort(function (a, b) { return win[b] - win[a]; });
+      var max = win[order[0]] / n;
+      var html = '<table><tr><th>#</th><th>球队</th><th>夺冠概率</th><th class="bar-cell">分布</th></tr>';
+      order.slice(0, 12).forEach(function (idx, rank) {
+        var p = win[idx] / n;
+        html += '<tr><td>' + (rank + 1) + '</td><td>' + T[idx].name + '</td><td class="num">' + pct(p) + '</td>' +
+          '<td class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:' + (p / max * 100).toFixed(1) + '%"></div></div></td></tr>';
+      });
+      html += '</table>';
+      var low = win[order[order.length - 1]] / n;
+      html = '<div class="kpi">' +
+        '<div><span>头名夺冠概率</span><b style="color:var(--gold)">' + pct(max) + '</b></div>' +
+        '<div><span>末位夺冠概率</span><b>' + pct(low) + '</b></div>' +
+        '<div><span>强弱倍数</span><b>' + (low > 0 ? (max / low).toFixed(1) : '—') + '×</b></div>' +
+        '<div><span>场均总进球</span><b>' + f2((gf + ga) / (n * 15)) + '</b></div>' +
+        '</div>' + html;
+      $('#cResult').innerHTML = html;
+    }, 30);
+  });
+
+  // ============ 面板3：决策收益 ============
+  $('#dNum').addEventListener('input', function () { $('#dNumv').textContent = this.value; });
+  $('#dNumRun').addEventListener('click', function () { runDecision(); });
+  var DECISIONS = [
+    { label:'不调整（基准）', att:0, def:0, mor:0 },
+    { label:'全军压上',     att:10, def:-8, mor:0 },
+    { label:'收缩防守',     att:-8, def:10, mor:0 },
+    { label:'换上生力军',   att:7,  def:0,  mor:0 },
+    { label:'士气喊话',     att:0,  def:0,  mor:12 },
+    { label:'全力进攻战术', tac:'att' },
+    { label:'防守反击战术', tac:'def' }
+  ];
+  function runDecision() {
+    var n = +$('#dNum').value;
+    $('#decisionResult').innerHTML = '<div class="spin">正在评估 ' + DECISIONS.length + ' 个决策…</div>';
+    setTimeout(function () {
+      // 固定场景：中游队 vs 上游队（有代表性，不是碾压局）
+      var a = T[11], b = T[5];
+      var rows = DECISIONS.map(function (d) {
+        var w = 0, ga = 0, gb = 0;
+        for (var i = 0; i < n; i++) {
+          var r = N.simMatch(a, b, {
+            tacA: d.tac || 'bal',
+            attBonus: d.att || 0, defBonus: d.def || 0,
+            morBonus: d.mor || 0
+          });
+          if (r.win) w++; ga += r.a; gb += r.b;
+        }
+        return { label:d.label, rate:w / n, ga:ga / n, gb:gb / n };
+      });
+      var base = rows[0].rate;
+      var html = '<div class="desc">场景：<b>' + a.name + '</b>（攻' + a.att + '/防' + a.def + '） vs <b>' + b.name + '</b>（攻' + b.att + '/防' + b.def + '），' + n + ' 场/决策</div>';
+      html += '<table><tr><th>决策</th><th>胜率</th><th>相对基准</th><th>场均进球</th><th>价值条</th></tr>';
+      rows.forEach(function (r, i) {
+        var delta = r.rate - base;
+        var cls = i === 0 ? '' : delta > 0.005 ? 'style="color:var(--green)"' : delta < -0.005 ? 'style="color:var(--red)"' : '';
+        var w = Math.min(100, Math.abs(delta) * 600);
+        html += '<tr><td>' + r.label + '</td><td class="num" ' + cls + '>' + pct(r.rate) + '</td>' +
+          '<td class="num" ' + cls + '>' + (i === 0 ? '—' : (delta >= 0 ? '+' : '') + pct(delta)) + '</td>' +
+          '<td class="num">' + f2(r.ga) + ' : ' + f2(r.gb) + '</td>' +
+          '<td class="bar-cell"><div class="bar-bg"><div class="bar-fill ' + (i === 0 ? '' : 'blue') + '" style="width:' + w + '%"></div></div></td></tr>';
+      });
+      html += '</table>';
+      $('#decisionResult').innerHTML = html;
+    }, 30);
+  }
+  runDecision();
+
+  // ============ 面板4：参数敏感度 ============
+  $('#fml').innerHTML =
+    '射门频率 = <em>BASE_SHOT</em> × (creat / stop)^<em>SHOT_EXP</em> × 状态系数 × 气势<br>' +
+    '期望进球 = <em>BASE_XG</em> × (finish / save)^<em>XG_EXP</em> × 射门位置系数 × 状态系数<br>' +
+    '当前：BASE_SHOT = <em>' + N.PARAMS.BASE_SHOT + '</em> &nbsp; SHOT_EXP = <em>' + N.PARAMS.SHOT_EXP +
+    '</em> &nbsp; BASE_XG = <em>' + N.PARAMS.BASE_XG + '</em> &nbsp; XG_EXP = <em>' + N.PARAMS.XG_EXP + '</em>';
+
+  (function runSensitivity() {
+    var n = 400, a = T[0], b = T[13], mid = T[11], mid2 = T[5];
+    $('#sResult').innerHTML = '<div class="spin">正在扫描参数空间…</div>';
+    setTimeout(function () {
+      var origShot = N.PARAMS.SHOT_EXP, origXg = N.PARAMS.BASE_XG;
+      var cases = [];
+      [1.2, 1.8, 2.4, 3.0, 3.6].forEach(function (exp) {
+        N.PARAMS.SHOT_EXP = exp;
+        var strong = winRate(a, b, n), even = winRate(mid, mid2, n);
+        cases.push({ name:'SHOT_EXP = ' + exp.toFixed(1), val:exp.toFixed(1),
+          upset:1 - strong.rate, goals:(strong.ga + strong.gb + even.ga + even.gb) / 2, cur:exp === 2.4 });
+      });
+      N.PARAMS.SHOT_EXP = origShot;
+      var html = '<table><tr><th>参数档位</th><th>指数值</th><th>冷门空间（弱队胜率）</th><th>场均进球</th><th>评价</th></tr>';
+      cases.forEach(function (c) {
+        var cur = c.cur ? ' ★ 当前' : '';
+        html += '<tr' + (c.cur ? ' style="background:rgba(242,177,52,.08)"' : '') + '><td>' + c.name + cur + '</td><td class="num">' + c.val +
+          '</td><td class="num">' + pct(c.upset) + '</td><td class="num">' + f2(c.goals) + '</td><td>' +
+          (c.upset > 0.30 ? '冷门偏多' : c.upset < 0.10 ? '强弱过于分明' : '平衡区间') + '</td></tr>';
+      });
+      html += '</table>';
+      $('#sResult').innerHTML = html;
+    }, 30);
+  })();
+})();
+</script>
+</body>
+</html>
