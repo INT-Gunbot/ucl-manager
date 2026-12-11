@@ -2,9 +2,11 @@
 
 单文件网页足球执教游戏：签下教练合同、选择豪门，从 16 强一路踢到决赛捧起大耳朵杯。
 
-**在线试玩**：https://int-gunbot.github.io/ucl-manager/
+**在线试玩**：https://int-gunbot.github.io/ucl-manager/ &nbsp;|&nbsp; **数值实验室**：https://int-gunbot.github.io/ucl-manager/lab.html
 
 ![欧冠之路示例](share-sample.png)
+
+> v0.4 数值升级：引入 xG（期望进球）模型 + 四维属性拆解 + 蒙特卡洛平衡验证工具。设计细节见 [NUM_DESIGN.md](NUM_DESIGN.md)。
 
 ## 玩法
 
@@ -19,7 +21,8 @@
 
 ## 技术说明
 
-- 纯原生 HTML / CSS / JavaScript，单文件逻辑，零构建、零依赖
+- 纯原生 HTML / CSS / JavaScript，零构建、零依赖
+- `num-core.js`：数值核心（xG 模型、四维属性、纯函数单场模拟），游戏与实验室共用
 - 比赛引擎：离散事件模拟，每个时间片按 `攻方效率 / (攻+防)` 概率掷骰产生射门事件，转化率受战术、士气、体能、进球后气势（momentum）四层参数实时影响
 - 战术板：Canvas + requestAnimationFrame，60fps 插值动画
 - 队徽：本地 `logos/` 目录静态资源，与 HTML 一同部署即可
