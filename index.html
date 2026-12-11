@@ -86,6 +86,17 @@
   .stat-row span { flex:1; text-align:center; }
   .sta-bar { height:6px; background:#2e323d; border-radius:3px; margin-top:10px; overflow:hidden; }
   .sta-fill { height:100%; background:#f2b134; border-radius:3px; transition:width .3s; }
+  /* 数值面板 */
+  .num-panel { margin-top:10px; background:#111820; border:1px solid #2b3a4a; border-radius:10px; padding:9px 11px; }
+  .np-head { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#7fb3d5; font-weight:700; letter-spacing:.3px; }
+  .np-head span:last-child { color:#8b8f9a; font-weight:500; }
+  .np-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px 12px; margin-top:7px; }
+  .np-item { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; }
+  .np-k { color:#8b8f9a; }
+  .np-v { color:#e8e6e3; font-weight:700; font-variant-numeric:tabular-nums; }
+  .np-bar-wrap { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:10px; color:#8b8f9a; }
+  .np-bar { flex:1; height:5px; background:#2e323d; border-radius:3px; overflow:hidden; }
+  .np-fill { height:100%; background:linear-gradient(90deg,#2f7fd5,#5fb3f0); transition:width .3s; }
   .sta-label { font-size:11px; color:#8b8f9a; margin-top:4px; display:flex; justify-content:space-between; }
 
   /* 战术板 v1 */
@@ -188,6 +199,11 @@
   .end-summary .sum-row.goal .stext { color:#3fd18b; }
   .end-summary .sum-row.warn .stext { color:#ef9f27; }
   .end-summary .sum-row.dec .stext { color:#9fb6d8; }
+  .end-summary .sum-xg { background:#111820; border:1px solid #2b3a4a; border-radius:8px; padding:8px 10px; margin-bottom:8px; }
+  .end-summary .sx-row { display:flex; justify-content:space-between; font-size:12px; line-height:1.8; }
+  .end-summary .sx-row b { color:#8b8f9a; font-weight:500; }
+  .end-summary .sx-row span { color:#e8e6e3; font-weight:700; font-variant-numeric:tabular-nums; }
+  .end-summary .sx-note { font-size:10px; color:#6b7180; margin-top:5px; line-height:1.5; }
   .end-summary .sum-verdict { margin-top:6px; padding-top:6px; border-top:1px dashed #3a3e4a; color:#e8e6e3; }
 
   .err-banner {
@@ -218,6 +234,7 @@
 <div class="wrap">
   <h1>欧冠教头 <span>CHAMPIONS GM</span></h1>
   <div class="sub">32 支豪门 · 从 16 强到决赛 · 每 9 分钟一个决策点。你的每个选择，都在实时改写比赛的走向。</div>
+  <div style="text-align:center;margin-top:8px"><a href="lab.html" style="color:#7fb3d5;font-size:11px;text-decoration:none;border:1px solid #2b3a4a;border-radius:20px;padding:4px 12px">📊 数值实验室：查看平衡性验证与决策收益 →</a></div>
 
   <!-- 输入教练姓名 -->
   <div class="screen show" id="scr-name">
@@ -253,6 +270,16 @@
         <div class="sb-team"><div id="oCrest"></div><div class="ts" id="oName"></div></div>
       </div>
       <div class="stat-row"><span id="stPoss">控球 50%</span><span id="stShots">射门 0 - 0</span><span id="stRound"></span></div>
+      <div class="num-panel">
+        <div class="np-head"><span>📊 实时数据面板</span><span id="npStyle">—</span></div>
+        <div class="np-grid">
+          <div class="np-item"><span class="np-k">期望进球 xG</span><span class="np-v" id="npXg">0.00 - 0.00</span></div>
+          <div class="np-item"><span class="np-k">大机会 (xG≥0.35)</span><span class="np-v" id="npBig">0 - 0</span></div>
+          <div class="np-item"><span class="np-k">机会创造 / 拦截</span><span class="np-v" id="npCreat">—</span></div>
+          <div class="np-item"><span class="np-k">终结 / 扑救</span><span class="np-v" id="npFin">—</span></div>
+        </div>
+        <div class="np-bar-wrap"><span>xG 占比</span><div class="np-bar"><div class="np-fill" id="npFill" style="width:50%"></div></div><span id="npPct">50%</span></div>
+      </div>
       <div class="sta-label"><span>球队体能</span><span id="staPct">100%</span></div>
       <div class="sta-bar"><div class="sta-fill" id="staFill" style="width:100%"></div></div>
     </div>
@@ -326,6 +353,8 @@
 
 <div class="err-banner" id="errBanner"></div>
 
+<script src="teams.js"></script>
+<script src="num-core.js"></script>
 <script>
 (function () {
   'use strict';
@@ -340,41 +369,7 @@
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
 
-  // ---------- 32 支球队（2025-26 赛季） ----------
-  const TEAMS = [
-    { name:'皇家马德里',     code:'RMA', c1:'#F0C5A0', c2:'#1E3A6E', att:91, def:86, stars:['姆巴佩','维尼修斯','贝林厄姆','罗德里戈','库尔图瓦'] },
-    { name:'巴塞罗那',       code:'BAR', c1:'#A50044', c2:'#004D98', att:90, def:83, stars:['亚马尔','拉菲尼亚','佩德里','库巴西','孔德'] },
-    { name:'曼城',           code:'MCI', c1:'#6CABDD', c2:'#1C2C5B', att:90, def:87, stars:['哈兰德','福登','罗德里','多库','格瓦迪奥尔'] },
-    { name:'利物浦',         code:'LIV', c1:'#C8102E', c2:'#00B2A9', att:89, def:86, stars:['萨拉赫','维尔茨','伊萨克','范迪克','阿利松'] },
-    { name:'巴黎圣日耳曼',   code:'PSG', c1:'#004170', c2:'#DA291C', att:89, def:85, stars:['登贝莱','克瓦拉茨赫利亚','杜埃','维蒂尼亚','阿什拉夫'] },
-    { name:'拜仁慕尼黑',     code:'BAY', c1:'#DC052D', c2:'#0066B2', att:88, def:85, stars:['凯恩','奥利塞','穆西亚拉','基米希','诺伊尔'] },
-    { name:'阿森纳',         code:'ARS', c1:'#EF0107', c2:'#023474', att:87, def:88, stars:['萨卡','厄德高','赖斯','哲凯赖什','廷贝尔'] },
-    { name:'国际米兰',       code:'INT', c1:'#0068A8', c2:'#14141E', att:85, def:89, stars:['劳塔罗','图拉姆','巴雷拉','巴斯托尼','泽默'] },
-    { name:'切尔西',         code:'CHE', c1:'#034694', c2:'#DBA111', att:85, def:85, stars:['帕尔默','恩佐','若昂·佩德罗','科尔维尔','内托'] },
-    { name:'尤文图斯',       code:'JUV', c1:'#2B2B2B', c2:'#F5F5F5', att:84, def:85, stars:['伊尔迪兹','弗拉霍维奇','库普梅纳斯','布雷默','迪格雷戈里奥'] },
-    { name:'马德里竞技',     code:'ATM', c1:'#CB3524', c2:'#1A2B4C', att:85, def:86, stars:['阿尔瓦雷斯','格列兹曼','巴里奥斯','勒诺尔芒','奥布拉克'] },
-    { name:'那不勒斯',       code:'NAP', c1:'#12A0D7', c2:'#0B5075', att:84, def:85, stars:['卢卡库','德布劳内','麦克托米奈','波利塔诺','梅雷特'] },
-    { name:'勒沃库森',       code:'B04', c1:'#E32221', c2:'#1A1A1A', att:83, def:82, stars:['希克','亚历克斯·加西亚','帕拉西奥斯','塔普索巴','赫拉德茨基'] },
-    { name:'多特蒙德',       code:'BVB', c1:'#FDE100', c2:'#14141E', att:83, def:81, stars:['吉拉西','阿德耶米','布兰特','施洛特贝克','科贝尔'] },
-    { name:'AC米兰',         code:'MIL', c1:'#FB090B', c2:'#14141E', att:83, def:83, stars:['莱奥','普利西奇','迈尼昂','托莫里','帕夫洛维奇'] },
-    { name:'曼彻斯特联',     code:'MUN', c1:'#DA291C', c2:'#FBE122', att:82, def:81, stars:['B费','库尼亚','姆贝乌莫','塞斯科','德里赫特'] },
-    { name:'托特纳姆热刺',   code:'TOT', c1:'#132257', c2:'#F5F5F5', att:82, def:81, stars:['西蒙斯','库卢塞夫斯基','罗梅罗','麦迪逊','维卡里奥'] },
-    { name:'纽卡斯尔联',     code:'NEW', c1:'#3A3A3A', c2:'#F5F5F5', att:82, def:84, stars:['吉马良斯','乔林顿','墨菲','巴恩斯','波普'] },
-    { name:'加拉塔萨雷',     code:'GAL', c1:'#FDB912', c2:'#A32638', att:82, def:79, stars:['奥斯梅恩','京多安','扎哈','托雷拉','乌尔坎·恰基尔'] },
-    { name:'阿斯顿维拉',     code:'AVL', c1:'#95BFE5', c2:'#670E36', att:81, def:82, stars:['沃特金斯','罗杰斯','麦金','卡什','马丁内斯'] },
-    { name:'毕尔巴鄂竞技',   code:'ATH', c1:'#EE2523', c2:'#F5F5F5', att:81, def:83, stars:['尼科·威廉姆斯','桑塞特','伊纳基·威廉姆斯','维维安','乌奈·西蒙'] },
-    { name:'本菲卡',         code:'SLB', c1:'#E00000', c2:'#F5F5F5', att:81, def:80, stars:['帕夫利季斯','阿克图尔克格鲁','奥塔门迪','弗洛伦蒂诺·路易斯','特鲁宾'] },
-    { name:'埃因霍温',       code:'PSV', c1:'#ED1C24', c2:'#F5F5F5', att:81, def:79, stars:['佩里西奇','德容','萨伊瓦里','蒂尔曼','贝尼特斯'] },
-    { name:'里斯本竞技',     code:'SCP', c1:'#008057', c2:'#F5F5F5', att:81, def:80, stars:['尤尔曼德','佩德罗·贡萨尔维斯','特林康','伊纳西奥','里贝罗'] },
-    { name:'波尔图',         code:'POR', c1:'#00428C', c2:'#F5F5F5', att:80, def:81, stars:['加莱诺','罗德里戈·莫拉','佩佩','瓦雷拉','迪奥戈·科斯塔'] },
-    { name:'皇家社会',       code:'RSO', c1:'#0067B1', c2:'#F5F5F5', att:80, def:82, stars:['奥亚萨瓦尔','久保建英','戈罗萨韦尔','祖贝迪亚','雷米罗'] },
-    { name:'费内巴切',       code:'FEN', c1:'#FFED00', c2:'#00295B', att:80, def:78, stars:['恩内斯里','塔迪奇','阿姆拉巴特','什克里尼亚尔','利瓦科维奇'] },
-    { name:'摩纳哥',         code:'MON', c1:'#CE1126', c2:'#F5F5F5', att:79, def:78, stars:['阿克利乌什','比雷斯','扎卡里亚','许贝尔','科恩'] },
-    { name:'阿贾克斯',       code:'AJA', c1:'#D2122E', c2:'#F5F5F5', att:79, def:79, stars:['韦格霍斯特','贝尔温','泰勒','巴斯','帕斯维尔'] },
-    { name:'凯尔特人',       code:'CEL', c1:'#018749', c2:'#F5F5F5', att:78, def:78, stars:['前田大然','若塔','麦格雷戈','卡特·维克斯','舒梅切尔'] },
-    { name:'布鲁日',         code:'CLU', c1:'#0053A0', c2:'#14141E', att:78, def:77, stars:['措利斯','范纳肯','尤特格拉','奥尔多斯','米尼奥莱'] },
-    { name:'萨尔茨堡红牛',   code:'RBS', c1:'#D20515', c2:'#F5F5F5', att:77, def:77, stars:['格卢赫','卡里姆·科纳特','比斯特鲁普','布兰克','布拉斯维奇'] }
-  ];
+  const TEAMS = window.TEAMS;
   const ROUNDS = ['16 强淘汰赛', '1/4 决赛', '半决赛', '决赛'];
   const MARKS = [9, 18, 27, 36, 45, 54, 63, 72, 81];
   const TACTICS = {
@@ -637,7 +632,8 @@
     return {
       name: base.name, color: base.color || base.c1, base: base,
       att: base.att, def: base.def,
-      mor: 70, sta: 100, subs: 3, tactic: 'bal', drain: 0, score: 0, shots: 0
+      mor: 70, sta: 100, subs: 3, tactic: 'bal', drain: 0, score: 0, shots: 0,
+      xg: 0, big: 0, attBonus: 0, defBonus: 0
     };
   }
 
@@ -698,40 +694,48 @@
     }
   }
 
+  // 把比赛侧转成数值核心可用的球队数据（用当前 att/def，含决策/黄牌修正）
+  function numTeam(side) { return { att: side.att, def: side.def }; }
+
+  // 数值统一由 num-core 计算：eff 返回四维属性 + 兼容旧的 att/def 口径
   function eff(side) {
-    const staF = side.sta >= 60 ? 1 : 0.72 + 0.28 * side.sta / 60;
-    const morF = 1 + (side.mor - 70) / 260;
-    const tac = TACTICS[side.tactic];
-    return {
-      att: Math.max(40, side.att + tac.attMod) * staF * morF,
-      def: Math.max(40, side.def + tac.defMod) * staF * morF
-    };
+    const d = NUM.derive(numTeam(side), side.tactic, { attBonus: side.attBonus, defBonus: side.defBonus });
+    const f = NUM.condFactor(side.sta, side.mor);
+    return { att: d.creat * f, def: d.stop * f, creat: d.creat, finish: d.finish, stop: d.stop, save: d.save, style: d.style };
   }
 
   function fillLine(tpl, atk, def) {
     return tpl.replace('{s}', pick(atk.base.stars)).replace(/\{o\}/g, def.name);
   }
 
+  // 射门引擎：机会创造 → 射门频率；终结 vs 扑救 → 单次 xG；xG → 进球判定
   function simSide(atk, def, isPlayer) {
-    // 开局 6 分钟内大幅压制射门（真实比赛也少有开场闪击）
-    const shotP = M.minute < 6 ? 0.007 : 0.03;
-    if (Math.random() > shotP) return;
-    const a = eff(atk), d = eff(def);
+    const A = NUM.derive(numTeam(atk), atk.tactic, { attBonus: atk.attBonus, defBonus: atk.defBonus });
+    const D = NUM.derive(numTeam(def), def.tactic, { attBonus: def.attBonus, defBonus: def.defBonus });
+    const mom = isPlayer ? M.momentumP : M.momentumO;
+    const ctx = { sta: atk.sta, mor: atk.mor, momentum: mom, opening: M.minute < NUM.PARAMS.OPENING_MIN };
+    // ① 先判定是否获得射门机会（由我方 creat / 对手 stop 决定）
+    if (Math.random() > NUM.shotRate(A, D, ctx)) return;
     atk.shots++;
     pitchKick(isPlayer, 0.83);   // 球推进到进攻三区
-    const mom = isPlayer ? M.momentumP : M.momentumO;
-    const conv = clamp(0.26 * (a.att / (0.5 * (a.att + d.def))) * mom, 0.04, 0.55);
-    if (Math.random() < conv) {
+    // ② 计算这次射门的期望进球（由我方 finish / 对手 save + 射门位置决定）
+    const zone = NUM.pickZone();
+    const xg = NUM.calcXG(A, D, zone, ctx);
+    atk.xg += xg;
+    if (xg >= 0.35) atk.big++;
+    // ③ 按 xG 判定进球
+    if (Math.random() < xg) {
       atk.score++;
       const line = fillLine(pick(GOAL_LINES), atk, def);
-      logMsg('goal', '⚽ GOAL！' + line + ' 比分 ' + M.p.score + ':' + M.o.score);
-      M.events.push({ min: Math.floor(M.minute), type: 'goal', side: isPlayer ? 'p' : 'o', text: line });
+      const zoneTxt = zone.id === 'far' ? '（禁区外远射）' : zone.id === 'side' ? '（边路）' : '';
+      logMsg('goal', '⚽ GOAL！' + line + zoneTxt + ' 比分 ' + M.p.score + ':' + M.o.score);
+      M.events.push({ min: Math.floor(M.minute), type: 'goal', side: isPlayer ? 'p' : 'o', text: line, xg: +xg.toFixed(2), zone: zone.label });
       pitchKick(isPlayer, 0.965, 0.5);   // 球进网
       goalFx = { t: 1, side: isPlayer ? 'p' : 'o' };
       showGoalToast(isPlayer);
-      if (isPlayer) { M.momentumP = 1.3; M.momentumO = 0.85; M.o.mor = clamp(M.o.mor - 10, 0, 100); M.p.mor = clamp(M.p.mor + 8, 0, 100); }
-      else { M.momentumO = 1.3; M.momentumP = 0.85; M.p.mor = clamp(M.p.mor - 10, 0, 100); M.o.mor = clamp(M.o.mor + 8, 0, 100); }
-      M.momentumT = 6;
+      if (isPlayer) { M.momentumP = NUM.PARAMS.MOM_GOAL; M.momentumO = NUM.PARAMS.MOM_CONCEDE; M.o.mor = clamp(M.o.mor + NUM.PARAMS.CONCEDE_MORALE, 0, 100); M.p.mor = clamp(M.p.mor + NUM.PARAMS.GOAL_MORALE, 0, 100); }
+      else { M.momentumO = NUM.PARAMS.MOM_GOAL; M.momentumP = NUM.PARAMS.MOM_CONCEDE; M.p.mor = clamp(M.p.mor + NUM.PARAMS.CONCEDE_MORALE, 0, 100); M.o.mor = clamp(M.o.mor + NUM.PARAMS.GOAL_MORALE, 0, 100); }
+      M.momentumT = NUM.PARAMS.MOM_DECAY_TICKS;
       updateHUD();
     } else if (Math.random() < 0.45) {
       logMsg('', fillLine(pick(SHOT_LINES), atk, def));
@@ -784,6 +788,16 @@
     const poss = clamp(50 + Math.round((ep.att - eo.att) * 0.55), 28, 72);
     $('#stPoss').textContent = '控球 ' + poss + '%';
     $('#stShots').textContent = '射门 ' + M.p.shots + ' - ' + M.o.shots;
+    // 数值面板：xG 是"射门质量×次数"的累计，比射门数更能反映表现
+    const xp = M.p.xg, xo = M.o.xg;
+    $('#npXg').textContent = xp.toFixed(2) + ' - ' + xo.toFixed(2);
+    $('#npBig').textContent = M.p.big + ' - ' + M.o.big;
+    $('#npCreat').textContent = Math.round(ep.creat) + ' / ' + Math.round(eo.stop);
+    $('#npFin').textContent = Math.round(ep.finish) + ' / ' + Math.round(eo.save);
+    $('#npStyle').textContent = ep.style + ' vs ' + eo.style;
+    const xShare = xp + xo > 0 ? Math.round(xp / (xp + xo) * 100) : 50;
+    $('#npFill').style.width = xShare + '%';
+    $('#npPct').textContent = xShare + '%';
     $('#staPct').textContent = Math.round(M.p.sta) + '%';
     $('#staFill').style.width = M.p.sta + '%';
     $('#staFill').style.background = M.p.sta > 50 ? '#f2b134' : M.p.sta > 25 ? '#ef9f27' : '#a32d2d';
@@ -1163,6 +1177,13 @@
   function buildSummary(win, byPens) {
     const box = $('#endSummary');
     let html = '<div class="sum-head">📜 赛后总结</div>';
+    // xG 数据摘要：实际进球 vs 期望进球，反映"机会把握"与"运气"
+    const dA = (M.p.xg - M.p.score).toFixed(2), dB = (M.o.xg - M.o.score).toFixed(2);
+    html += '<div class="sum-xg"><div class="sx-row"><b>期望进球 xG</b><span>' + M.p.xg.toFixed(2) + ' : ' + M.o.xg.toFixed(2) + '</span></div>' +
+      '<div class="sx-row"><b>实际进球</b><span>' + M.p.score + ' : ' + M.o.score + '</span></div>' +
+      '<div class="sx-row"><b>xG 差值（把握度）</b><span style="color:' + (dA < dB ? '#3fd18b' : '#e06c6c') + '">' +
+      (dA < 0 ? '+' : '') + (-dA) + ' : ' + (dB < 0 ? '+' : '') + (-dB) + '</span></div>' +
+      '<div class="sx-note">xG 差值 = 期望进球 − 实际进球；越接近 0 说明机会把握越充分（负值为超额完成）。</div></div>';
     // 按时间排序的完整时间线
     const evs = M.events.slice().sort(function (a, b) { return a.min - b.min; });
     if (!evs.length) {
@@ -1174,8 +1195,9 @@
           : e.type === 'card' ? '🟨 黄牌'
           : e.type === 'var' ? '📺 VAR'
           : '🧠 决策';
+        const extra = e.type === 'goal' && e.xg !== undefined ? ' <span style="color:#7fb3d5">[xG ' + e.xg + ' · ' + (e.zone || '') + ']</span>' : '';
         html += '<div class="sum-row ' + cls + '"><span class="smin">' + e.min + "'</span>" +
-          '<span class="stext">' + label + ' · ' + e.text + '</span></div>';
+          '<span class="stext">' + label + ' · ' + e.text + extra + '</span></div>';
       });
     }
     if (byPens) html += '<div class="sum-row"><span class="smin">点球</span><span class="stext">点球大战 ' + so.p + ' : ' + so.o + (win ? '，你方获胜' : '，你方落败') + '</span></div>';
